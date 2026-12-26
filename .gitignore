@@ -1,0 +1,17 @@
+# Built by build.sh
+*.mp4
+*.wav
+/v.html
+/map.js
+/l.txt
+/lv.txt
+/stills/
+/img/*_cut.png
+/img/night_ht*.jpg
+/img/metro_c.jpg
+/img/paper*.jpg
+/img/yellow*.jpg
+/img/blue*.jpg
+node_modules/
+__pycache__/
+.env*

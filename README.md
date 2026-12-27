@@ -1,12 +1,13 @@
 # vox-style
 
-Fast-cut, Vox-style explainer videos about Astana and Shymkent, in Kazakh. They are drawn in HTML, rendered frame by frame in Chromium and assembled with ffmpeg.
+Fast-cut, Vox-style explainer videos about Astana, Shymkent and Almaty, in Kazakh. They are drawn in HTML, rendered frame by frame in Chromium and assembled with ffmpeg.
 
 | Output | Size | Length |
 | --- | --- | --- |
 | `astana_vox_45s.mp4` | 1920×1080 | 45 s |
 | `astana_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49.5 s |
 | `shymkent/shymkent_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49 s |
+| `almaty/almaty_vox_9x16.mp4` | 1080×1920, presented by a talking apple, with a closing call to action | 45.5 s |
 
 ## Build
 
@@ -17,6 +18,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./build.sh wide       # 16:9 only
 ./build.sh vertical   # 9:16 only
 ./shymkent/build.sh   # Shymkent
+./almaty/build.sh     # Almaty
 ```
 
 The videos and intermediate files are not committed.
@@ -31,6 +33,7 @@ The videos and intermediate files are not committed.
 - `render.js`, `renderv.js`: frame rendering; `node render.js stills 3.5 20` writes single frames to `stills/`
 - `search.py`, `dl.py`: Wikimedia Commons search and download helpers
 - `shymkent/`: the Shymkent video, with its own scenes, audio mix and photos; it shares `fonts/`, `data/`, `prep.py` and the music
+- `almaty/`: the Almaty video; `scenes.js` holds the apple character and scenes, `prep.py` also makes the lip-sync envelope from the voice
 
 ## Credits
 
@@ -44,5 +47,8 @@ Photos from Wikimedia Commons, resized here and cropped and halftoned in the vid
 - `shymkent/img/park.jpg`: [Шымкент, центральный парк сверху](https://commons.wikimedia.org/wiki/File:Шымкент,_центральный_парк_сверху.jpg), Nikolai Bulykin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `shymkent/img/ordabasy.jpg`: [Ordabasy Plaza (Shymkent)](https://commons.wikimedia.org/wiki/File:Ordabasy_Plaza_(Shymkent).jpg), Rassim, CC0
 - `shymkent/img/old.jpg`: [Western Section of Chimkent, View from the Citadel](https://commons.wikimedia.org/wiki/File:Syr_Darya_Oblast._Western_Section_of_Chimkent,_View_from_the_Citadel_WDL11001.png), A. L. Kun, public domain
+- `almaty/img/ruins.jpg` (cropped): [Верный. Развалины собора](https://commons.wikimedia.org/wiki/File:Верный._Развалины_собора.(N1136)Ордэн,1887-1888гг.Альбом.1-4.Кавказ_и_Ср.Азия_147b4f9302_o.jpg), Ф. Ордэн, public domain
+- `almaty/img/medeu.jpg` (cropped): [Medeu Skating Rink in Almaty Kazakhstan](https://commons.wikimedia.org/wiki/File:Medeu_Skating_Rink_in_Almaty_Kazakhstan.jpg), Ninaras, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- `almaty/img/wild.jpg`: [Malus sieversii kz01](https://commons.wikimedia.org/wiki/File:Malus_sieversii_kz01.jpg), Krzysztof Ziarnek, Kenraiz, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif and Inter, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms.

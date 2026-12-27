@@ -1,6 +1,6 @@
 # vox-style
 
-Fast-cut, Vox-style explainer videos about Astana, Shymkent and Almaty, in Kazakh. They are drawn in HTML, rendered frame by frame in Chromium and assembled with ffmpeg.
+Fast-cut, Vox-style explainer videos about Astana, Shymkent, Almaty and Kyzylorda, in Kazakh. They are drawn in HTML, rendered frame by frame in Chromium and assembled with ffmpeg.
 
 | Output | Size | Length |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ Fast-cut, Vox-style explainer videos about Astana, Shymkent and Almaty, in Kazak
 | `astana_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49.5 s |
 | `shymkent/shymkent_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49 s |
 | `almaty/almaty_vox_9x16.mp4` | 1080×1920, presented by a talking apple, with a closing call to action | 45.5 s |
+| `kyzylorda/kyzylorda_9x16.mp4` | 1080×1920, monochrome poster style, with a closing call to action | 37.5 s |
 
 ## Build
 
@@ -19,6 +20,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./build.sh vertical   # 9:16 only
 ./shymkent/build.sh   # Shymkent
 ./almaty/build.sh     # Almaty
+./kyzylorda/build.sh  # Kyzylorda
 ```
 
 The videos and intermediate files are not committed.
@@ -34,6 +36,7 @@ The videos and intermediate files are not committed.
 - `search.py`, `dl.py`: Wikimedia Commons search and download helpers
 - `shymkent/`: the Shymkent video, with its own scenes, audio mix and photos; it shares `fonts/`, `data/`, `prep.py` and the music
 - `almaty/`: the Almaty video; `scenes.js` holds the apple character and scenes, `prep.py` also makes the lip-sync envelope from the voice
+- `kyzylorda/`: the Kyzylorda video; `scenes.js` holds the scenes, `timing.json` the phrase and cut times, and `cutout.py` made the greyscale cutouts (needs `rembg`, not needed to build)
 
 ## Credits
 
@@ -50,5 +53,10 @@ Photos from Wikimedia Commons, resized here and cropped and halftoned in the vid
 - `almaty/img/ruins.jpg` (cropped): [Верный. Развалины собора](https://commons.wikimedia.org/wiki/File:Верный._Развалины_собора.(N1136)Ордэн,1887-1888гг.Альбом.1-4.Кавказ_и_Ср.Азия_147b4f9302_o.jpg), Ф. Ордэн, public domain
 - `almaty/img/medeu.jpg` (cropped): [Medeu Skating Rink in Almaty Kazakhstan](https://commons.wikimedia.org/wiki/File:Medeu_Skating_Rink_in_Almaty_Kazakhstan.jpg), Ninaras, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `almaty/img/wild.jpg`: [Malus sieversii kz01](https://commons.wikimedia.org/wiki/File:Malus_sieversii_kz01.jpg), Krzysztof Ziarnek, Kenraiz, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `kyzylorda/img/tower.png`, `akmeshit.png` (cut out, greyscale): [водонапорная башня](https://commons.wikimedia.org/wiki/File:Кызылорда,_водонапорная_башня_на_станции.jpg), [Акмешит](https://commons.wikimedia.org/wiki/File:Кызылорда,_Акмешит.jpg), Nikolai Bulykin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `kyzylorda/img/rice.png` (cut out, greyscale): [Oryza sativa of Kadavoor](https://commons.wikimedia.org/wiki/File:Oryza_sativa_of_Kadavoor.jpg), Jeevan Jose, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `kyzylorda/img/kauz.png`: [A Musician Playing a Kauz](https://commons.wikimedia.org/wiki/File:Pastimes_of_Central_Asians._A_Musician_Playing_a_Kauz,_a_Small_Two-Stringed_Instrument_with_a_Bow_WDL10823.png), Turkestan Album, public domain
+- `kyzylorda/img/ship.png`, `man.png`, `station.jpg`: [Aralship2](https://commons.wikimedia.org/wiki/File:Aralship2.jpg), [Qyzylorda station](https://commons.wikimedia.org/wiki/File:Qyzylorda_station.jpg), Staecker, public domain
+- `kyzylorda/img/rocket.png`, `earth.png`: [Soyuz TMA-9 launch](https://commons.wikimedia.org/wiki/File:Soyuz_TMA-9_launch.jpg), NASA/Bill Ingalls, [The Blue Marble](https://commons.wikimedia.org/wiki/File:The_Blue_Marble_(remastered).jpg), NASA/Apollo 17 crew, public domain
 
 Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif and Inter, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms.

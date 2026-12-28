@@ -1,6 +1,6 @@
 # vox-style
 
-Fast-cut, Vox-style explainer videos about Astana, Shymkent, Almaty and Kyzylorda, in Kazakh. They are drawn in HTML, rendered frame by frame in Chromium and assembled with ffmpeg.
+Fast-cut, Vox-style explainer videos about Astana, Shymkent, Almaty, Kyzylorda and Aktau, in Kazakh. They are drawn in HTML, rendered frame by frame in Chromium and assembled with ffmpeg.
 
 | Output | Size | Length |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ Fast-cut, Vox-style explainer videos about Astana, Shymkent, Almaty and Kyzylord
 | `shymkent/shymkent_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49 s |
 | `almaty/almaty_vox_9x16.mp4` | 1080×1920, presented by a talking apple, with a closing call to action | 45.5 s |
 | `kyzylorda/kyzylorda_9x16.mp4` | 1080×1920, monochrome poster style, with a closing call to action | 37.5 s |
+| `aktau/aktau_9x16.mp4` | 1080×1920, crumpled-paper collage style, with a closing call to action | 36 s |
 
 ## Build
 
@@ -21,6 +22,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./shymkent/build.sh   # Shymkent
 ./almaty/build.sh     # Almaty
 ./kyzylorda/build.sh  # Kyzylorda
+./aktau/build.sh      # Aktau
 ```
 
 The videos and intermediate files are not committed.
@@ -37,6 +39,7 @@ The videos and intermediate files are not committed.
 - `shymkent/`: the Shymkent video, with its own scenes, audio mix and photos; it shares `fonts/`, `data/`, `prep.py` and the music
 - `almaty/`: the Almaty video; `scenes.js` holds the apple character and scenes, `prep.py` also makes the lip-sync envelope from the voice
 - `kyzylorda/`: the Kyzylorda video; `scenes.js` holds the scenes, `timing.json` the phrase and cut times, and `cutout.py` made the greyscale cutouts (needs `rembg`, not needed to build)
+- `aktau/`: the Aktau video; `prep.py` made the paper textures and `map.js`, and `cutout.py` made the grainy cutouts (neither is needed to build); it reuses `audio/music.mp3`
 
 ## Credits
 
@@ -58,5 +61,9 @@ Photos from Wikimedia Commons, resized here and cropped and halftoned in the vid
 - `kyzylorda/img/kauz.png`: [A Musician Playing a Kauz](https://commons.wikimedia.org/wiki/File:Pastimes_of_Central_Asians._A_Musician_Playing_a_Kauz,_a_Small_Two-Stringed_Instrument_with_a_Bow_WDL10823.png), Turkestan Album, public domain
 - `kyzylorda/img/ship.png`, `man.png`, `station.jpg`: [Aralship2](https://commons.wikimedia.org/wiki/File:Aralship2.jpg), [Qyzylorda station](https://commons.wikimedia.org/wiki/File:Qyzylorda_station.jpg), Staecker, public domain
 - `kyzylorda/img/rocket.png`, `earth.png`: [Soyuz TMA-9 launch](https://commons.wikimedia.org/wiki/File:Soyuz_TMA-9_launch.jpg), NASA/Bill Ingalls, [The Blue Marble](https://commons.wikimedia.org/wiki/File:The_Blue_Marble_(remastered).jpg), NASA/Apollo 17 crew, public domain
+- `aktau/img/house.png` (cut out, greyscale): [Aktau-lighthouse](https://commons.wikimedia.org/wiki/File:Aktau-lighthouse.jpg), Shalomanov, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- `aktau/img/fang.png` (cut out, greyscale): [Fangs of Bozzhyra](https://commons.wikimedia.org/wiki/File:Fangs_of_Bozzhyra.jpg), Dylanvt, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `aktau/img/tooth.png`: [Megalodon tooth fossil](https://commons.wikimedia.org/wiki/File:Megalodon_tooth_fossil.jpg), Ratianidze, CC0
+- `aktau/img/shev.png`: [Taras Shevchenko](https://commons.wikimedia.org/wiki/File:Taras_Shevchenko,_head-and-shoulders_portrait,_facing_front_LCCN99615574.jpg), Library of Congress, public domain
 
 Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif and Inter, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms.

@@ -9,6 +9,7 @@ Fast-cut, Vox-style explainer videos about Astana, Shymkent, Almaty and Kyzylord
 | `shymkent/shymkent_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49 s |
 | `almaty/almaty_vox_9x16.mp4` | 1080×1920, presented by a talking apple, with a closing call to action | 45.5 s |
 | `kyzylorda/kyzylorda_9x16.mp4` | 1080×1920, monochrome poster style, with a closing call to action | 37.5 s |
+| `remont/remont_9x16.mp4` | 1080×1920, renovation service ad with stock photos and a "Ремонт" call to action | 20 s |
 
 ## Build
 
@@ -21,6 +22,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./shymkent/build.sh   # Shymkent
 ./almaty/build.sh     # Almaty
 ./kyzylorda/build.sh  # Kyzylorda
+./remont/build.sh     # Renovation ad
 ```
 
 The videos and intermediate files are not committed.
@@ -37,6 +39,7 @@ The videos and intermediate files are not committed.
 - `shymkent/`: the Shymkent video, with its own scenes, audio mix and photos; it shares `fonts/`, `data/`, `prep.py` and the music
 - `almaty/`: the Almaty video; `scenes.js` holds the apple character and scenes, `prep.py` also makes the lip-sync envelope from the voice
 - `kyzylorda/`: the Kyzylorda video; `scenes.js` holds the scenes, `timing.json` the phrase and cut times, and `cutout.py` made the greyscale cutouts (needs `rembg`, not needed to build)
+- `remont/`: the renovation ad; `timing.json` holds the phrase and cut times, `scenes.js` the scenes. Replace the files in `img/` to use other photos
 
 ## Credits
 
@@ -58,5 +61,14 @@ Photos from Wikimedia Commons, resized here and cropped and halftoned in the vid
 - `kyzylorda/img/kauz.png`: [A Musician Playing a Kauz](https://commons.wikimedia.org/wiki/File:Pastimes_of_Central_Asians._A_Musician_Playing_a_Kauz,_a_Small_Two-Stringed_Instrument_with_a_Bow_WDL10823.png), Turkestan Album, public domain
 - `kyzylorda/img/ship.png`, `man.png`, `station.jpg`: [Aralship2](https://commons.wikimedia.org/wiki/File:Aralship2.jpg), [Qyzylorda station](https://commons.wikimedia.org/wiki/File:Qyzylorda_station.jpg), Staecker, public domain
 - `kyzylorda/img/rocket.png`, `earth.png`: [Soyuz TMA-9 launch](https://commons.wikimedia.org/wiki/File:Soyuz_TMA-9_launch.jpg), NASA/Bill Ingalls, [The Blue Marble](https://commons.wikimedia.org/wiki/File:The_Blue_Marble_(remastered).jpg), NASA/Apollo 17 crew, public domain
+- `remont/img/old_kitchen.jpg`: [During - day 1 of demoltion](https://www.flickr.com/photos/65641351@N02/9396187745), KatherineBenfante, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
+- `remont/img/old_wall.jpg`: [Our old office (5th floor) is getting a makeover.](https://www.flickr.com/photos/dpstyles/5261544820), dennis crowley, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
+- `remont/img/old_floor.jpg`: [Floor from above](https://www.flickr.com/photos/hiddenloop/4854671189), Matthew Hutchinson, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
+- `remont/img/new_kitchen.jpg`: [img2](https://www.flickr.com/photos/graemenewcomb/1411998044), Graeme Newcomb, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
+- `remont/img/wall.jpg`: [Harborside Lofts](https://www.flickr.com/photos/hobokencondos/3619883593), Walter Burns, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
+- `remont/img/floor.jpg`: [とても気に入ってたけれど 僕の暮らしは納まらなくなりました さらば402号](https://www.flickr.com/photos/sunatomohisa/14823979887), tomohisa suna, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
+- `remont/img/ceiling.jpg`: [Maluna](https://www.flickr.com/photos/the_robio/6429765263), the_robio, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
+- `remont/img/light.jpg`: [Lobby](https://www.flickr.com/photos/byrnessite/12334438263), Tom Byrne, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
+- `remont/img/final.jpg`: [IMG_0328.jpg](https://www.flickr.com/photos/kevinmarsh/12255073776/), Kevin Marsh, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Open Images
 
 Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif and Inter, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms.

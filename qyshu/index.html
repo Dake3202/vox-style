@@ -1,0 +1,38 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+@font-face{font-family:Osw;src:url(../fonts/Oswald.ttf);font-weight:200 700}@font-face{font-family:Int;src:url(../fonts/Inter.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#18161a;color:#fff}
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden}.f{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.s::after{content:"";position:absolute;inset:0;background:linear-gradient(#000b 0,#0007 32%,#0000 52%,#0000 62%,#0009 100%)}
+.x{position:absolute;z-index:2;left:80px;right:80px;top:210px;font:700 150px/1.14 Osw;text-transform:uppercase}.x small{display:block;font:600 52px/1.35 Int;text-transform:none;margin-top:26px}
+.x b{display:inline-block;background:#ffd60a;color:#18161a;font-size:110px;line-height:150px;min-width:150px;text-align:center;border-radius:75px;margin-bottom:28px}
+.x i{font-style:normal;color:#ffd60a}.x p{font-size:84px;line-height:1.35}
+.lo .x{top:auto;bottom:600px}.lo::after{background:linear-gradient(#0000 35%,#000b 62%,#000c 100%)}
+.lo2 .x{bottom:430px}
+.x .cr{position:absolute;top:100%;font-size:24px;font-weight:500;line-height:1.4;opacity:.85}
+#cap{position:absolute;z-index:9;left:0;right:0;top:1370px;text-align:center;font:700 66px Osw}#cap div{display:inline-block;background:#18161a;padding:4px 30px 10px}
+</style><div id="st"></div><div id="cap"></div><script src="words.js"></script><script>
+const S=[],st=document.getElementById('st'),cl=x=>Math.min(1,Math.max(0,x));
+// start, photo, object-position, text; data-t = time at which a line fades in
+const sc=(a,img,pos,html,cls='')=>{const d=document.createElement('div');d.className='s '+cls;d.innerHTML=(img?`<img class="f" src="img/${img}.jpg" style="object-position:${pos}">`:'')+`<div class="x">${html}</div>`;st.appendChild(d);if(S.length)S.at(-1).b=a;S.push({a,b:99,d})};
+sc(0,'hook','50% 50%','Көтің <i>қышып</i> жүр ме?','lo lo2');
+sc(1.48,'shy','50% 50%','Ұялма!<small data-t="2.28">Бұл көп адамда болады</small>','lo');
+sc(3.9,'what','50% 50%','Не істеу <i>керек?</i>','lo lo2');
+sc(5.18,'stop','38% 50%','<b>1</b><br>Қасыма!<small data-t="6.95">Тері жараланады, одан бетер қышиды</small>','lo');
+sc(10.26,'water','50% 50%','<b>2</b><br>Жылы сумен жу');
+sc(12.42,'water','12% 50%','<b>2</b><p>✕ Иісті сабын</p><p data-t="13.4">✕ Ылғал сүрткі</p>');
+sc(15.26,'towel','50% 50%','<b>3</b><br>Ысқылама<small data-t="16.92">Жұмсақ сүлгімен басып құрғат</small>');
+sc(19.06,'cotton','50% 50%','<b>4</b><br>Кең іш киім<small data-t="19.9">Мақта матадан тігілген</small>');
+sc(22.9,'chili','28% 50%','<b>5</b><br>Ащыны азайт');
+sc(24.4,'coffee','30% 50%','<b>5</b><br>Кофені де');
+sc(26.1,'night','50% 50%','Түнде <i>қатты</i> қыши ма?');
+sc(27.64,'worm','50% 50%','Ішек құрты<small>болуы мүмкін, тексеріл!<br>Суретте: құрт жұмыртқалары</small>');
+sc(30.1,'doctor','50% 50%','Дәрігерге бар:<p>• қан шықса</p><p data-t="30.95">• ауырса</p><p data-t="31.95">• бірнеше аптада кетпесе</p>');
+sc(34.6,'end','50% 50%','Денсаулық <i>маңызды!</i>');
+sc(37.05,'shy','50% 50%','Тағы керек пе?<br><span data-t="38.2" style="display:inline-block;background:#d7263d;border-radius:30px;padding:0 60px 10px;margin-top:40px">Жазыл!</span><small data-t="38.2" style="font-size:72px">@lifeofdake</small><small class="cr">Фото (өңделген): Eric Kilby, Stefan Oemisch, Angie Balzan (CC BY-SA), Korona Lacasse, Steven Straiton, JovanCormac, Shixart1985 (CC BY), Wikimedia Commons · Дауыс: ElevenLabs</small>','lo lo2');
+const cap=document.getElementById('cap');
+window.render=t=>{for(const s of S){const on=t>=s.a&&t<s.b;s.d.style.visibility=on?'visible':'hidden';if(!on)continue;
+s.d.querySelectorAll('[data-t]').forEach(e=>e.style.opacity=cl((t-e.dataset.t)/.2))}
+const c=CAP.find((c,i)=>t>=c[0][1]-.03&&t<Math.min(c.at(-1)[2]+.25,CAP[i+1]?CAP[i+1][0][1]-.03:99));
+cap.innerHTML=c&&!(t<1.48||t>3.9&&t<5.18||t>37)?'<div>'+c.map(w=>`<span style="color:${t>=w[1]-.02?'#ffd60a':'#fff'}">${w[0].toUpperCase()}</span>`).join(' ')+'</div>':''};
+window.CUTS=S.map(s=>s.a);window.HITS=[];
+</script>

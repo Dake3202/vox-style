@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Renders the second set: five separate 15 s clips into clips/
+# Renders the second set: five separate 15 s clips into clips/. Pass clip indexes (0-4) to render only those.
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -d node_modules/three ] || npm ci
@@ -13,5 +13,6 @@ clip() {
   rm -f "parts2_$1.mp4"
 }
 pids=()
-for k in 0 1 2 3 4; do clip "$k" & pids+=($!); done
+[ $# -gt 0 ] || set -- 0 1 2 3 4
+for k in "$@"; do clip "$k" & pids+=($!); done
 for k in "${pids[@]}"; do wait "$k"; done

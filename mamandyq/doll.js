@@ -94,7 +94,7 @@ export const HAT={
 Object.assign(HAT,{
  fire(){const g=new T.Group(),m=mat('#c81e1e',{roughness:.25,clearcoat:.8});lathe([[.84,-.04],[.8,.0],[.68,.05],[.66,.22],[.52,.42],[.28,.52],[0,.55]],m,g).material.side=T.DoubleSide;const r=mesh(new T.TorusGeometry(.53,.055,12,48,Math.PI),m,0,.04,0,g);r.rotation.y=Math.PI/2;r.scale.set(1.18,1,1.2);
    mesh(new T.CylinderGeometry(.672,.682,.06,64,1,true),mat('#f1f26a'),0,.1,0,g);const b=box(.24,.27,.05,GOLD(),0,.27,.63,g,.05);b.rotation.x=-.25;extr(star(.08),.02,m,g,0,.28,.675).rotation.x=-.25;return g},
- nurse(){const g=new T.Group();const c=mesh(new T.CylinderGeometry(.5,.62,.27,64,1,true,-1.15,2.3),cloth('#ffffff',{side:T.DoubleSide}),0,.12,.03,g);const m=mat('#19a29a');box(.13,.045,.02,m,0,.13,.6,g,.008).rotation.x=-.4;box(.045,.13,.02,m,0,.13,.6,g,.008).rotation.x=-.4;return g},
+ nurse(){const g=new T.Group();g.scale.set(1.07,1,1.1);const c=mesh(new T.CylinderGeometry(.5,.62,.27,64,1,true,-1.15,2.3),cloth('#ffffff',{side:T.DoubleSide}),0,.12,.03,g);const m=mat('#19a29a');box(.13,.045,.02,m,0,.13,.6,g,.008).rotation.x=-.4;box(.045,.13,.02,m,0,.13,.6,g,.008).rotation.x=-.4;return g},
  miner(){const g=HAT.helmet();g.traverse(o=>{if(o.material)o.material=mat('#e9e4d8',{roughness:.35,clearcoat:.5})});const k=cyl(.13,.15,.12,mat('#23262b',{roughness:.4}),0,.24,.68,g);k.rotation.x=Math.PI/2-.1;const l=cyl(.105,.105,.02,new T.MeshStandardMaterial({color:'#fff6cf',emissive:'#ffe9a0',emissiveIntensity:1.4}),0,.247,.75,g);l.rotation.x=Math.PI/2-.1;return g},
  beret(){const g=new T.Group(),m=cloth('#2f6b43');lathe([[.63,-.02],[.65,.04],[.64,.1]],mat('#17231a'),g);const b=sph(.72,m,.06,.17,-.02,g,[1.04,.3,1]);b.rotation.z=-.16;const s=extr(star(.09),.02,GOLD(),g,-.22,.13,.66);s.rotation.y=-.3;return g},
  beanie(){const g=new T.Group();lathe([[.68,-.02],[.7,.06],[.69,.15]],cloth('#f2b632'),g);lathe([[.67,.14],[.62,.32],[.42,.48],[0,.54]],cloth('#e8542f'),g);sph(.13,cloth('#f7f3ea'),0,.6,0,g);return g},
@@ -155,7 +155,7 @@ function inHand(k){const g=new T.Group();
 
 /* ---------- assembled doll ---------- */
 const FACE={driver:{skin:'#e6a378',hair:'#1a1512',grey:.5,mous:1,browR:.042},fire:{skin:'#e8a97f',hair:'#14100e',browR:.042},nurse:{skin:'#f8c7a4',hair:'#21140f',long:1,tail:1,lash:1,lip:'#d2374c',browR:.02,brow:'#21140f'},miner:{skin:'#dd9a6c',hair:'#17120f',grey:.45,browR:.046},army:{skin:'#dc9a6d',hair:'#120e0c',grey:.2,browR:.044},kid:{skin:'#f8c7a4',hair:'#1c120e',long:1,lash:1,lip:'#d2374c',browR:.018},police:{skin:'#eaa77c',hair:'#15110f',grey:.35,browR:.044},doctor:{skin:'#f3b78f',hair:'#1b1411',browR:.034},teacher:{skin:'#f6c09b',hair:'#3a2018',grey:.12,long:1,glasses:1,lash:1,lip:'#c2303f',browR:.02,brow:'#3a2018'},builder:{skin:'#d98f62',hair:'#120e0c',browR:.042},chef:{skin:'#efb088',hair:'#231a16',grey:.4,mous:1,browR:.04}};
-export function doll(id,v){reseed(11+v);const F=FIT[id][v],face={...FACE[id],...F.face,sun:F.sun,hatY:F.hat?HATY[F.hat]:undefined},g=new T.Group(),b=new T.Group();g.add(b);
+export function doll(id,v){reseed(11+v);const F=FIT[id][v],face={...FACE[id],...F.face,sun:F.sun,hatY:F.hat&&F.hat!='nurse'?HATY[F.hat]:undefined},g=new T.Group(),b=new T.Group();g.add(b);
   const hem=F.long?.42:.7,sk=mat(face.skin,{roughness:.5});
   const pr=F.skirt?[[.5,.98],[.47,1.15],[.5,1.45],[.56,1.75],[.55,1.98],[.42,2.13],[.2,2.24]]:[[.5,hem],[.58,hem+.01],[.565,1.0],[.55,1.25],[.575,1.6],[.575,1.92],[.46,2.1],[.2,2.24]];
   const m=cloth('#ffffff',{map:paint(F.base,F.f),bumpScale:.4}),bd=lathe(pr,m,b);

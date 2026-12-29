@@ -58,6 +58,7 @@ window.render=T0=>{const i=Math.floor(T0/LEN),end=i>=JOBS.length;r.setScissorTes
     const q={x,turn,walk:wk,hop,sq,heart:back(t,W1+.45,W1+.95)*(t>W1+.45),wave:0,wipe:0};
     pose(o.a,t,{...q,happy:.0,wipe:pulse(t,SET>1?2.3:1.5,SET>1?4.4:3.3,.45),look:-.35*pulse(t,W0-.8,W0,.25)});
     pose(o.b,t,{...q,happy:.55*sm(t,W1-.2,W1+.4)+.45*sm(t,W1+HOPE-.25,W1+HOPE+.15),chest:pulse(t,W1+.4,W1+HOPE-.05,.4),up:pulse(t,W1+.4,W1+HOPE+.05,.5),wave:pulse(t,W1+HOPE+.05,LEN+.5,.35)});
+    if(o.b.held){const h=o.b.held;h.userData.s??=h.scale.x;h.scale.setScalar(h.userData.s*Math.max(.001,sm(x,-.45,.05)))}
     // the suitcase waits behind the doll, then hops forward and receives the hat
     const c=back(t,W0+.75,W0+1.35),cj=sm(t,W0+.75,W0+1.35);o.c.position.set(mix(-1.2,-.95,cj),Math.sin(cj*Math.PI)*.35,mix(-1.5,.1,cj));o.c.scale.setScalar(mix(.95,1.12,c*(t>W0+.75)));o.c.rotation.y=mix(.12,.0,cj);
     const dr=t-(W0+1.5);o.c.top.visible=dr>0;const fall=cl(dr/.38);o.c.top.position.y=1.42-(o.j.id=='teacher'?.18:o.j.id=='driver'?.1:.12)+ (dr<.38?(1-fall*fall)*2.6:Math.abs(Math.sin((dr-.38)*9))*.12*Math.exp(-(dr-.38)*6));

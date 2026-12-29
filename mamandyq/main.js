@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {doll,suitcase,scenery,mat,mesh,box,canvas} from './doll.js';
-import {FAMILY,SET,HOPE,THANKS,JOBS,LEN,OUT,W0,W1} from './data.js';
+import {FOLLOW,FAMILY,SET,HOPE,THANKS,JOBS,LEN,OUT,W0,W1} from './data.js';
 const W=1080,H=1920,S=+(new URLSearchParams(location.search).get('ss')||1);
 const r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
 r.setPixelRatio(S);r.setSize(W,H,false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.NeutralToneMapping;r.autoClear=false;
@@ -95,5 +95,6 @@ if(SET==3){const spec=[['dad',-.45,.1,.57,.55],['mom',.45,.1,.54,.52],['son',0,.
     cam.zoom=1+.02*t/LEN;cam.updateProjectionMatrix();r.setScissor(0,0,W/2,H);r.clear();r.render(L,cam);r.setScissor(W/2,0,W/2,H);r.clear();r.render(Rr,cam);
     $('dark').style.opacity=.38*(1-sm(t,W0+.4,W0+1.5));$('dim').style.opacity=.14*sm(t,W1,W1+.8);$('ray').style.opacity=.75*sm(t,W1,W1+1.6)+.15;$('cta').style.opacity=$('fl').style.opacity=0;
     fit($('job'),FAMILY.a[0]);fit($('sub'),t<W0+.4?FAMILY.a[1]:t<THANKS?FAMILY.b:FAMILY.thanks);const out=1-sm(t,LEN-.25,LEN);
-    cap($('job'),sm(t,.15,.5)*out);cap($('sub'),t<W0+.4?sm(t,.75,1.15)*(1-sm(t,W0+.05,W0+.35)):sm(t,W1,W1+.4)*(1-pulse(t,THANKS-.3,THANKS+.3,.3))*out);cap($('new'),sm(t,THANKS+.5,THANKS+.9)*out)}}
+    cap($('job'),sm(t,.15,.5)*out);cap($('sub'),t<W0+.4?sm(t,.75,1.15)*(1-sm(t,W0+.05,W0+.35)):sm(t,W1,W1+.4)*(1-pulse(t,THANKS-.3,THANKS+.3,.3))*out);cap($('new'),sm(t,THANKS+.2,THANKS+.6)*(1-sm(t,FOLLOW-.25,FOLLOW)));
+    const fb=$('follow'),p=t>FOLLOW?back(t,FOLLOW,FOLLOW+.4):0,tap=pulse(t,FOLLOW+.75,FOLLOW+1.05,.13);fb.style.opacity=(t>FOLLOW?1:0)*out;fb.style.transform=`translateX(-50%) scale(${p*(1+.025*Math.sin(t*7))-.08*tap})`}}
 window.ready=true;

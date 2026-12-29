@@ -8,10 +8,11 @@ def load(f,tempo): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-
 A=[(.1,5.45),(10.27,16.1),(21.3,27.7),(32.58,38.66),(43.55,50.03)];B=[(5.78,10.1),(16.34,20.95),(27.71,32.4),(38.67,43.53),(50.04,54.82)];C=(54.83,57.9)
 def cut(raw,ab,q):
   s=raw[int(ab[0]/q*SR):int(ab[1]/q*SR)];on=np.where(np.convolve(np.abs(s),np.ones(960)/960,'same')>.006)[0];s=s[max(0,on[0]-1500):on[-1]+3500].copy();k=int(.02*SR);s[:k]*=np.linspace(0,1,k);s[-k:]*=np.linspace(1,0,k);return s
-def mix(raw,q,a,b,c,out):
+def mix(raw,q,a,b,c,out,HOPE=HOPE,THANKS=THANKS,follow=None):
   vo=np.zeros(N);end=0
   for ab,t in((a,.35),(b,W1),(c,THANKS)):
     s=cut(raw,ab,q);t=max(t,end+.12);print(out,round(t,2),round(t+len(s)/SR,2));end=t+len(s)/SR;j=int(t*SR);s=s[:N-j];vo[j:j+len(s)]+=s
+  if follow is not None: j=int(13.0*SR) if end<13 else int((end+.08)*SR);s=follow[:N-j];vo[j:j+len(s)]+=s
   vo*=.12/np.sqrt(np.mean(vo[np.abs(vo)>.02]**2))
   mu=np.zeros((N,2));fx=np.zeros((N,2))
   for t,d,b,c,g,h in((0,2,45,(57,60,64),.75,0),(2,2,41,(57,60,65),.75,0),(4,1,38,(57,62,65),.8,0),(5,1,40,(56,59,64),.8,0),(6,.75,38,(57,62,65),.9,0),(6.75,1,43,(59,62,67),1,0),
@@ -28,7 +29,7 @@ def mix(raw,q,a,b,c,out):
   env=smooth(np.abs(vo),SR//3);mu*=(.075/np.sqrt(np.mean(mu**2)))*(1-.45*np.clip(env/.03,0,1))[:,None]
   x=np.tanh(vo[:,None]*1.45+mu+fx);k=int(.3*SR);x[-k:]*=np.linspace(1,0,k)[:,None]
   w=wave.open(f'audio/{out}.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((x*32000).astype('<i2').tobytes())
-if sys.argv[1:]==['family']: mix(load('audio/vo3_raw.mp3',1.04),1.04,(.1,5.4),(5.7,10.2),(10.7,13.68),'mix3')
+if sys.argv[1:]==['family']: mix(load('audio/vo3_raw.mp3',1.04),1.04,(.1,5.4),(5.7,10.2),(10.7,13.68),'mix3',2.5,11.1,load('audio/vo_follow.mp3',1.04) if os.path.exists('audio/vo_follow.mp3') else None)
 else:
   raw=load('audio/vo2_raw.mp3',1.08)
   for i in range(5): mix(raw,1.08,A[i],B[i],C,f'mix2_{i}')

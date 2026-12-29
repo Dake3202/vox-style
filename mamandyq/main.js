@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {doll,suitcase,scenery,mat,mesh,box,canvas} from './doll.js';
-import {JOBS,LEN,OUT,W0,W1} from './data.js';
+import {SET,HOPE,THANKS,JOBS,LEN,OUT,W0,W1} from './data.js';
 const W=1080,H=1920,S=+(new URLSearchParams(location.search).get('ss')||1);
 const r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
 r.setPixelRatio(S);r.setSize(W,H,false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.NeutralToneMapping;r.autoClear=false;
@@ -24,7 +24,7 @@ function divider(s){const d=box(.075,14,6.2,mat('#aab4be',{roughness:.3,metalnes
 const L=room(0),Rr=room(1);divider(L);divider(Rr);
 const sets=JOBS.map(j=>{const o={j,a:doll(j.id,0),b:doll(j.id,1),c:suitcase(j),s:scenery(j.id)};o.a.scale.setScalar(.89);o.b.scale.setScalar(.89);L.add(o.a,o.c);Rr.add(o.b,o.s);o.sa=shade(o.a,2.1,1.3);o.sb=shade(o.b,2.1,1.3);o.sc=shade(o.c,1.9,1.1);return o});
 // closing line-up
-const E=room(1),line=JOBS.map((j,i)=>{const d=doll(j.id,1);const p=[[-1.18,.55],[-.62,-1.0],[0,.75],[.66,-1.0],[1.2,.55]][i];d.position.set(p[0],i%2?1.0:0,p[1]);d.scale.setScalar(.63);d.ph=i*.9;E.add(d);shade(d,2,1.3);return d});
+const E=room(1),line=SET>1?[]:JOBS.map((j,i)=>{const d=doll(j.id,1);const p=[[-1.18,.55],[-.62,-1.0],[0,.75],[.66,-1.0],[1.2,.55]][i];d.position.set(p[0],i%2?1.0:0,p[1]);d.scale.setScalar(.63);d.ph=i*.9;E.add(d);shade(d,2,1.3);return d});
 box(3.6,1,1.3,mat('#f3c39c'),0,.5,-1.05,E,.06);
 
 function pose(d,t,q){ // q: x,turn,walk,happy,wipe,wave,hop
@@ -40,7 +40,7 @@ function pose(d,t,q){ // q: x,turn,walk,happy,wipe,wave,hop
     a.rotation.set(x,0,s*z);a.e.rotation.set(ex,0,s*ez)});
   if(d.held){const a=d.arms[hk];d.held.quaternion.copy(a.quaternion).multiply(a.e.quaternion).multiply(a.h.quaternion).invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(.28,0,hk?-.06:.12)))}
   d.neck.rotation.set(mix(.17,-.04,happy)-.2*(q.up||0)+.02*br,(q.look||0)+.22*(q.up||0),Math.sin(t*1.3)*.03+.05*Math.sin(t*4)*q.wave);
-  const bl=Math.max(...[1.1,2.9,4.6,7.3,9.0].map(b=>cl(1-Math.abs(t-b)/.1)));
+  const bl=Math.max(...[1.1,2.9,4.6,7.3,9.0,11.4,13.6].map(b=>cl(1-Math.abs(t-b)/.1)));
   d.head.lids.forEach(l=>l.rotation.x=mix(mix(.02,-.72,happy),1.25,bl));
   d.head.hi.forEach(e=>e.visible=happy>.35);
   d.head.brows.forEach(b=>{b.position.y=mix(.185,.235,happy);b.rotation.z=Math.PI/2+b.s*mix(-.2,-.06,happy)});
@@ -54,21 +54,22 @@ window.render=T0=>{const i=Math.floor(T0/LEN),end=i>=JOBS.length;r.setScissorTes
   const ps=S;
   if(!end){const t=T0-i*LEN,o=sets[i];sets.forEach((q,k)=>{q.a.visible=q.b.visible=q.c.visible=q.s.visible=k==i});
     const wk=sm(t,W0,W0+.25)*(1-sm(t,W1-.25,W1)),k=cl((t-W0)/(W1-W0)),x=mix(-.93,.93,k*k*(3-2*k)*.35+k*.65);
-    const turn=1.2*(sm(t,W0-.35,W0+.1)-sm(t,W1-.1,W1+.35)),h1=t-W1-2.05,hop=h1>0&&h1<.9?Math.abs(Math.sin(h1/.45*Math.PI))*.2:0,sq=t>W1&&t<W1+.45?.05*Math.sin((t-W1)/.45*Math.PI):0;
+    const turn=1.2*(sm(t,W0-.35,W0+.1)-sm(t,W1-.1,W1+.35)),h1=t-(t>THANKS?THANKS+.1:W1+HOPE),hop=h1>0&&h1<.9?Math.abs(Math.sin(h1/.45*Math.PI))*.2:0,sq=t>W1&&t<W1+.45?.05*Math.sin((t-W1)/.45*Math.PI):0;
     const q={x,turn,walk:wk,hop,sq,heart:back(t,W1+.45,W1+.95)*(t>W1+.45),wave:0,wipe:0};
-    pose(o.a,t,{...q,happy:.0,wipe:pulse(t,1.5,3.3,.45),look:-.35*pulse(t,3.2,4,.25)});
-    pose(o.b,t,{...q,happy:.55*sm(t,W1-.2,W1+.4)+.45*sm(t,W1+1.8,W1+2.2),chest:pulse(t,W1+.4,W1+2.0,.4),up:pulse(t,W1+.4,W1+2.1,.5),wave:pulse(t,W1+2.1,LEN+.5,.35)});
+    pose(o.a,t,{...q,happy:.0,wipe:pulse(t,SET>1?2.3:1.5,SET>1?4.4:3.3,.45),look:-.35*pulse(t,W0-.8,W0,.25)});
+    pose(o.b,t,{...q,happy:.55*sm(t,W1-.2,W1+.4)+.45*sm(t,W1+HOPE-.25,W1+HOPE+.15),chest:pulse(t,W1+.4,W1+HOPE-.05,.4),up:pulse(t,W1+.4,W1+HOPE+.05,.5),wave:pulse(t,W1+HOPE+.05,LEN+.5,.35)});
     // the suitcase waits behind the doll, then hops forward and receives the hat
     const c=back(t,W0+.75,W0+1.35),cj=sm(t,W0+.75,W0+1.35);o.c.position.set(mix(-1.2,-.95,cj),Math.sin(cj*Math.PI)*.35,mix(-1.5,.1,cj));o.c.scale.setScalar(mix(.95,1.12,c*(t>W0+.75)));o.c.rotation.y=mix(.12,.0,cj);
-    const dr=t-(W0+1.5);o.c.top.visible=dr>0;const fall=cl(dr/.38);o.c.top.position.y=1.42-(o.j.id=='teacher'?.18:.12)+ (dr<.38?(1-fall*fall)*2.6:Math.abs(Math.sin((dr-.38)*9))*.12*Math.exp(-(dr-.38)*6));
+    const dr=t-(W0+1.5);o.c.top.visible=dr>0;const fall=cl(dr/.38);o.c.top.position.y=1.42-(o.j.id=='teacher'?.18:o.j.id=='driver'?.1:.12)+ (dr<.38?(1-fall*fall)*2.6:Math.abs(Math.sin((dr-.38)*9))*.12*Math.exp(-(dr-.38)*6));
     o.c.tag.rotation.z=Math.sin(t*2.4)*.05+Math.sin((t-W0-1.3)*11)*.35*(t>W0+1.3)*Math.exp(-(t-W0-1.3)*2.2);
+    if(o.s.kid)pose(o.s.kid,t+.7,{x:1.52,turn:-.55+.35*sm(t,W1,W1+.6),walk:0,hop:Math.abs(Math.sin(t*4.5))*.13*sm(t,W0+.4,W1),sq:0,heart:0,happy:mix(.35,1,sm(t,W0,W0+.5)),wave:sm(t,W0+.2,W0+.7),wipe:0});
     if(o.s.ball)o.s.ball.position.y=.3+Math.abs(Math.sin(t*3))*.25*sm(t,W1,W1+.5);
     const pu=.985+.02*t/LEN;cam.zoom=pu;cam.updateProjectionMatrix();
     r.setScissor(0,0,W/2,H);r.clear();r.render(L,cam);r.setScissor(W/2,0,W/2,H);r.clear();r.render(Rr,cam);
     $('n26').style.display=$('n27').style.display='';$('dark').style.opacity=.38*(1-sm(t,W0+.4,W0+1.5));$('dim').style.opacity=.14*sm(t,W1,W1+.8);
-    fit($('job'),o.j.a[0]);fit($('sub'),t<W0+.4?o.j.a[1]:o.j.b);
-    cap($('job'),sm(t,.15,.5)*(1-sm(t,LEN-.25,LEN)));cap($('sub'),t<W0+.4?sm(t,.75,1.15)*(1-sm(t,W0+.05,W0+.35)):sm(t,W1,W1+.4)*(1-sm(t,LEN-.25,LEN)));
-    cap($('new'),sm(t,W1+2,W1+2.4)*(1-sm(t,LEN-.25,LEN)));$('ray').style.opacity=.75*sm(t,W1,W1+1.6)+.15*sm(t,0,2);$('cta').style.opacity=0;$('fl').style.opacity=Math.max(1-sm(t,0,.28),sm(t,LEN-.2,LEN))*(i==0&&t<1?0:1)*.95;
+    fit($('job'),o.j.a[0]);fit($('sub'),t<W0+.4?o.j.a[1]:t<THANKS?o.j.b:'Еңбегіңізге\nрақмет!');
+    cap($('job'),sm(t,.15,.5)*(1-sm(t,LEN-.25,LEN)));cap($('sub'),t<W0+.4?sm(t,.75,1.15)*(1-sm(t,W0+.05,W0+.35)):sm(t,W1,W1+.4)*(1-pulse(t,THANKS-.3,THANKS+.3,.3))*(1-sm(t,LEN-.25,LEN)));
+    cap($('new'),sm(t,W1+HOPE-.05,W1+HOPE+.35)*(1-sm(t,LEN-.25,LEN)));$('ray').style.opacity=.75*sm(t,W1,W1+1.6)+.15*sm(t,0,2);$('cta').style.opacity=0;$('fl').style.opacity=Math.max(1-sm(t,0,.28),sm(t,LEN-.2,LEN))*(t<1&&(i==0||SET>1)?0:1)*.95;
   }else{const t=T0-JOBS.length*LEN;cam.zoom=.97+.012*t;cam.updateProjectionMatrix();
     line.forEach((d,k)=>{const y=k%2?1:0,h=Math.max(0,Math.sin((t-.3-k*.16)*5.2))*(t>.3+k*.16&&t<.3+k*.16+.6);pose(d,t+d.ph,{x:d.position.x,y,turn:-d.position.x*.12,walk:0,hop:h*.2,sq:0,heart:1,happy:1,wave:pulse(t,1+k*.12,OUT+1,.4),wipe:0})});
     r.setScissor(0,0,W,H);r.clear();r.render(E,cam);

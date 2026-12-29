@@ -11,7 +11,8 @@ Fast-cut, Vox-style explainer videos about Astana, Shymkent, Almaty, Kyzylorda a
 | `kyzylorda/kyzylorda_9x16.mp4` | 1080×1920, monochrome poster style, with a closing call to action | 37.5 s |
 | `aktau/aktau_9x16.mp4` | 1080×1920, crumpled-paper collage style, with a closing call to action | 36 s |
 | `mamandyq/mamandyq_9x16.mp4` | 1080×1920, 3D toy dolls on a 2026/2027 split screen, five professions, with a closing call to action | 56 s |
-| `mamandyq/clips/*.mp4` | 1080×1920, one clip per profession | 10 s each |
+| `mamandyq/clips/1_*.mp4` to `5_*.mp4` | 1080×1920, one clip per profession of the first set | 10 s each |
+| `mamandyq/clips/6_*.mp4` to `10_*.mp4` | 1080×1920, second set: driver, firefighter, nurse, miner, soldier | 15 s each |
 
 ## Build
 
@@ -26,6 +27,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./kyzylorda/build.sh  # Kyzylorda
 ./aktau/build.sh      # Aktau
 ./mamandyq/build.sh   # Professions (installs three.js with npm)
+./mamandyq/build2.sh  # Professions, second set
 ```
 
 The videos and intermediate files are not committed.
@@ -43,7 +45,7 @@ The videos and intermediate files are not committed.
 - `almaty/`: the Almaty video; `scenes.js` holds the apple character and scenes, `prep.py` also makes the lip-sync envelope from the voice
 - `kyzylorda/`: the Kyzylorda video; `scenes.js` holds the scenes, `timing.json` the phrase and cut times, and `cutout.py` made the greyscale cutouts (needs `rembg`, not needed to build)
 - `aktau/`: the Aktau video; `prep.py` made the paper textures and `map.js`, and `cutout.py` made the grainy cutouts (neither is needed to build); it reuses `audio/music.mp3`
-- `mamandyq/`: the professions video, a three.js scene; `data.js` holds the copy and timing, `doll.js` the characters, outfits and props, `main.js` the animation, and `audio.py` synthesises the music and effects and places the voice
+- `mamandyq/`: the professions video, a three.js scene; `data.js` holds the copy and timing, `doll.js` the characters, outfits and props, `main.js` the animation, and `audio.py` and `audio2.py` place the voice over music and effects synthesised by `synth.py`
 
 ## Credits
 

@@ -1,10 +1,21 @@
-// Scene timing (seconds within a scene) and on-screen copy.
-export const LEN=10, OUT=6;
-export const W0=4.0, W1=5.9;            // walk start and end
-export const JOBS=[
+// Scene timing (seconds within a scene) and on-screen copy. ?set=2 selects the second set of professions.
+const TWO=new URLSearchParams(location.search).get('set')=='2';
+export const SET=TWO?2:1, LEN=TWO?15:10, OUT=6;
+export const W0=TWO?5.8:4, W1=TWO?7.7:5.9;     // walk start and end
+export const HOPE=TWO?2.9:2.05;                // how long the doll looks to the light before it cheers
+export const THANKS=TWO?12.1:99;               // closing thank-you line
+const ONE=[
  {id:'police', a:['Полицей','қаншама ұйқысыз түн,\nқауіпті қызмет…'], b:'…енді құрметті\nзейнет',      tag:'ҚЫЗМЕТ'},
  {id:'doctor', a:['Дәрігер','тәулік бойы кезекшілік,\nқұтқарылған өмірлер…'], b:'…енді өзі де\nдемалады', tag:'КЕЗЕКШІЛІК'},
  {id:'teacher',a:['Мұғалім','таудай дәптер,\nмыңдаған шәкірт…'],        b:'…алғыс арқалап\nзейнетке', tag:'МЕКТЕП'},
  {id:'builder',a:['Құрылысшы','аптап ыстық, аяз,\nауыр жүк…'],         b:'…енді теңізге,\nдемалысқа!', tag:'ҚҰРЫЛЫС'},
  {id:'chef',   a:['Аспаз','таңнан кешке дейін\nыстық пештің жанында…'],  b:'…енді балық\nаулайды!',     tag:'АСҮЙ'},
 ];
+const SECOND=[
+ {id:'driver', a:['Жүргізуші','таң атпай рөлде,\nұзақ жол, қарлы боран…'], b:'…енді асығатын\nжері жоқ', tag:'РЕЙС'},
+ {id:'fire',   a:['Өрт сөндіруші','жалын мен түтін ішінде\nөзгенің өмірі үшін…'], b:'…енді тауға,\nтаза ауаға!', tag:'ӨРТ СӨНДІРУ'},
+ {id:'nurse',  a:['Медбике','түнгі кезек,\nтынымсыз жүгіріс…'], b:'…енді өзіне\nуақыт бөледі', tag:'НАУҚАСТАР'},
+ {id:'miner',  a:['Шахтер','жер қойнауы, қараңғылық,\nауыр еңбек…'], b:'…енді күн\nшуағында', tag:'ШАХТА'},
+ {id:'army',   a:['Әскери қызметкер','отбасынан жырақта,\nаязда да, аптапта да…'], b:'…енді отбасына\nоралды', tag:'ӘСКЕР'},
+];
+export const JOBS=TWO?SECOND:ONE;

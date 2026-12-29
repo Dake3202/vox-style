@@ -13,6 +13,7 @@ Fast-cut, Vox-style explainer videos about Astana, Shymkent, Almaty, Kyzylorda a
 | `mamandyq/mamandyq_9x16.mp4` | 1080×1920, 3D toy dolls on a 2026/2027 split screen, five professions, with a closing call to action | 56 s |
 | `mamandyq/clips/1_*.mp4` to `5_*.mp4` | 1080×1920, one clip per profession of the first set | 10 s each |
 | `mamandyq/clips/6_*.mp4` to `10_*.mp4` | 1080×1920, second set: driver, firefighter, nurse, miner, soldier | 15 s each |
+| `mamandyq/clips/ata_ana.mp4` | 1080×1920, thank-you to parents, same doll style | 15 s |
 
 ## Build
 
@@ -28,6 +29,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./aktau/build.sh      # Aktau
 ./mamandyq/build.sh   # Professions (installs three.js with npm)
 ./mamandyq/build2.sh  # Professions, second set
+./mamandyq/build3.sh  # Parents
 ```
 
 The videos and intermediate files are not committed.

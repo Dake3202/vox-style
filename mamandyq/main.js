@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {doll,suitcase,scenery,mat,mesh,box,canvas} from './doll.js';
-import {SET,HOPE,THANKS,JOBS,LEN,OUT,W0,W1} from './data.js';
+import {FAMILY,SET,HOPE,THANKS,JOBS,LEN,OUT,W0,W1} from './data.js';
 const W=1080,H=1920,S=+(new URLSearchParams(location.search).get('ss')||1);
 const r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
 r.setPixelRatio(S);r.setSize(W,H,false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.NeutralToneMapping;r.autoClear=false;
@@ -77,4 +77,23 @@ window.render=T0=>{const i=Math.floor(T0/LEN),end=i>=JOBS.length;r.setScissorTes
     for(const e of['n26','n27'])$(e).style.display='none';for(const e of['dark','dim','job','sub','new','ray'])$(e).style.opacity=0;
     cap($('cta'),sm(t,.25,.7));$('fl').style.opacity=Math.max(1-sm(t,0,.28),0)*.95;}
 };
+// set 3: a young couple and their boy walk through the divider and come out as grey-haired parents with a grown son
+if(SET==3){const spec=[['dad',-.45,.1,.57,.55],['mom',.45,.1,.54,.52],['son',0,.75,.36,.84]],F=spec.map(([id,x,z,s0,s1])=>{const a=doll(id,0),b=doll(id,1);a.scale.setScalar(s0);b.scale.setScalar(s1);L.add(a);Rr.add(b);shade(a,2.1,1.3);shade(b,2.1,1.3);return{id,x,z,a,b}});
+  const c=suitcase(FAMILY),tree=scenery('family'),sap=scenery('sapling');L.add(c,sap);Rr.add(tree);shade(c,1.9,1.1);sap.position.set(-1.0,0,-2.4);sap.scale.setScalar(2.5);
+  $('n26').textContent='Кеше';$('n27').textContent='Бүгін';$('new').innerHTML=FAMILY.end;
+  window.render=t=>{r.setScissorTest(true);const e=W1+.15,wk=sm(t,W0,W0+.25)*(1-sm(t,e-.25,e)),k=cl((t-W0)/(e-W0)),gx=mix(-.95,.95,k*k*(3-2*k)*.35+k*.65),turn=1.2*(sm(t,W0-.35,W0+.1)-sm(t,e-.1,e+.35));
+    const joy=sm(t,W1+HOPE-.25,W1+HOPE+.15),h0=t>THANKS?THANKS+.1:W1+HOPE;
+    F.forEach((f,i)=>{const kid=f.id=='son',tt=t+i*.37,h=t-h0-i*.1,hop=h>0&&h<.9?Math.abs(Math.sin(h/.45*Math.PI))*.14:0,x=gx+f.x,face=kid?0:-f.x*.45;
+      const q={x,walk:wk,sq:0,heart:back(t,W1+.5+i*.15,W1+1+i*.15)*(t>W1+.5+i*.15)};
+      pose(f.a,tt,{...q,turn:turn+face*(1-sm(t,W0-.35,W0+.1)),hop:kid?Math.abs(Math.sin(t*5))*.16*pulse(t,.4,W0-.4,.4):0,happy:kid?1:.22,wave:kid?pulse(t,1.2,4.2,.4):0,wipe:i==0?pulse(t,2.4,4.4,.45):0,look:kid?0:.5*(i?-1:1)*pulse(t,.8,5.2,.5)});
+      pose(f.b,tt,{...q,turn:turn+face*sm(t,e,e+.4),hop,happy:.6*sm(t,W1-.2,W1+.4)+.4*joy,wave:i==1?pulse(t,THANKS+.2,LEN+.5,.4):0,look:kid?.35*Math.sin((t-W1)*1.1)*sm(t,W1+.6,W1+1.2)*(1-joy):(i?-.35:.35)*pulse(t,W1+.6,W1+HOPE,.4),wipe:0});
+      f.a.position.z=f.z;f.b.position.z=kid?mix(0,-.45,sm(t,W1-.4,W1+.5)):.35;
+      if(kid)f.b.arms.forEach(a=>{const u=sm(t,W1+.3,W1+1);a.rotation.z=mix(a.rotation.z,a.s*.62,u);a.rotation.x=mix(a.rotation.x,-.55,u);a.e.rotation.z=mix(a.e.rotation.z,-a.s*.15,u)})});
+    const cj=sm(t,W0+.95,W0+1.6),cb=t>W0+.95?back(t,W0+.95,W0+1.6):0;c.position.set(mix(-1.45,-.95,cj),Math.sin(cj*Math.PI)*.35,mix(-2.0,.1,cj));c.scale.setScalar(mix(.62,1.12,cb));
+    const dr=t-(W0+1.65);c.top.visible=dr>0;const fall=cl(dr/.38);c.top.position.y=1.24+(dr<.38?(1-fall*fall)*2.6:Math.abs(Math.sin((dr-.38)*9))*.12*Math.exp(-(dr-.38)*6));
+    c.tag.rotation.z=Math.sin(t*2.4)*.05+Math.sin((t-W0-1.5)*11)*.35*(t>W0+1.5)*Math.exp(-(t-W0-1.5)*2.2);
+    cam.zoom=1+.02*t/LEN;cam.updateProjectionMatrix();r.setScissor(0,0,W/2,H);r.clear();r.render(L,cam);r.setScissor(W/2,0,W/2,H);r.clear();r.render(Rr,cam);
+    $('dark').style.opacity=.38*(1-sm(t,W0+.4,W0+1.5));$('dim').style.opacity=.14*sm(t,W1,W1+.8);$('ray').style.opacity=.75*sm(t,W1,W1+1.6)+.15;$('cta').style.opacity=$('fl').style.opacity=0;
+    fit($('job'),FAMILY.a[0]);fit($('sub'),t<W0+.4?FAMILY.a[1]:t<THANKS?FAMILY.b:FAMILY.thanks);const out=1-sm(t,LEN-.25,LEN);
+    cap($('job'),sm(t,.15,.5)*out);cap($('sub'),t<W0+.4?sm(t,.75,1.15)*(1-sm(t,W0+.05,W0+.35)):sm(t,W1,W1+.4)*(1-pulse(t,THANKS-.3,THANKS+.3,.3))*out);cap($('new'),sm(t,THANKS+.5,THANKS+.9)*out)}}
 window.ready=true;

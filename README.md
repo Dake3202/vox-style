@@ -8,6 +8,7 @@ Fast-cut, Vox-style explainer videos about Astana and Shymkent, in Kazakh. They 
 | `astana_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49.5 s |
 | `shymkent/shymkent_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49 s |
 | `qyshu/qyshu_9x16.mp4` | 1080×1920, health tips over plain photos, with a closing call to action | 40 s |
+| `nazarbayev/nazarbayev_9x16.mp4` | 1080×1920, eight biography facts about Nursultan Nazarbayev over plain photos | 50 s |
 
 ## Build
 
@@ -19,6 +20,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./build.sh vertical   # 9:16 only
 ./shymkent/build.sh   # Shymkent
 ./qyshu/build.sh      # itching health tips
+./nazarbayev/build.sh # Nazarbayev biography facts
 ```
 
 The videos and intermediate files are not committed.
@@ -34,6 +36,7 @@ The videos and intermediate files are not committed.
 - `search.py`, `dl.py`: Wikimedia Commons search and download helpers
 - `shymkent/`: the Shymkent video, with its own scenes, audio mix and photos; it shares `fonts/`, `data/`, `prep.py` and the music
 - `qyshu/`: the health tips video; `timing.py` holds the voiceover sections and caption timings
+- `nazarbayev/`: the Nazarbayev biography facts video, same layout as `qyshu/`
 
 ## Credits
 
@@ -60,5 +63,15 @@ Photos from Wikimedia Commons, resized here and cropped and halftoned in the vid
 - `qyshu/img/worm.jpg`: [Enterobius vermicularis](https://commons.wikimedia.org/wiki/File:Enterobius_vermicularis.png), DPDx, PHIL, public domain
 - `qyshu/img/doctor.jpg`: [Female doctor listens to the patient using a stethoscope closeup](https://commons.wikimedia.org/wiki/File:Female_doctor_listens_to_the_patient_using_a_stethoscope_closeup.jpg), Shixart1985, CC BY 2.0
 - `qyshu/img/end.jpg`: [California sea lion (Zalophus californianus) Catalina itchy baby](https://commons.wikimedia.org/wiki/File:California_sea_lion_%28Zalophus_californianus%29_Catalina_itchy_baby.jpg), Kiloueka, CC0
+- `nazarbayev/img/inaug.jpg`: [Egemen Archive Nazarbayev Innaugration](https://commons.wikimedia.org/wiki/File:Egemen_Archive_Nazarbayev_Innaugration.jpg), EgemenMedia, CC BY-SA 4.0
+- `nazarbayev/img/cis.jpg`: [Egemen Archive Nazarbayev and CIS leaders](https://commons.wikimedia.org/wiki/File:Egemen_Archive_Nazarbayev_and_CIS_leaders.jpg), EgemenMedia, CC BY-SA 4.0
+- `nazarbayev/img/y2019.jpg`: [Nursultan Nazarbayev (2019-05-29)](https://commons.wikimedia.org/wiki/File:Nursultan_Nazarbayev_%282019-05-29%29.jpg), kremlin.ru, CC BY 4.0
+- `nazarbayev/img/village.jpg`: [Saty 02](https://commons.wikimedia.org/wiki/File:Saty_02.jpg), Adam Harangozó, CC BY-SA 4.0
+- `nazarbayev/img/furnace.jpg`: [A blast furnace](https://commons.wikimedia.org/wiki/File:A_blast_furnace.jpg), Viktor Mácha, CC BY 2.0
+- `nazarbayev/img/temirtau.jpg`: [Mittal Steel in Temirtau](https://commons.wikimedia.org/wiki/File:Mittal_Steel_in_Temirtau.JPG), Wassily, CC BY-SA 3.0
+- `nazarbayev/img/wrestle.jpg`: [Kurash at village. Uzbek national sport](https://commons.wikimedia.org/wiki/File:Kurash_at_village._Uzbek_national_sport.jpg), Sinchalak Musulmon, CC BY-SA 4.0
+- `nazarbayev/img/almaty.jpg`: [Almaty Republic Square (1)](https://commons.wikimedia.org/wiki/File:Almaty_Republic_Square_%281%29.jpg), Radosław Botev, CC BY 3.0 PL
+- `nazarbayev/img/baiterek.jpg`: [Baiterek August](https://commons.wikimedia.org/wiki/File:Baiterek_August.jpg), Quarot, CC0
+- `nazarbayev/img/night.jpg`, `khan.jpg`: copies of `img/night.jpg` (Matti Blume, CC BY-SA 4.0) and `img/khan1.jpg` (Dauren Nabijan, CC0)
 
 Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif and Inter, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms.

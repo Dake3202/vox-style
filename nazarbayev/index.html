@@ -1,0 +1,37 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+@font-face{font-family:Osw;src:url(../fonts/Oswald.ttf);font-weight:200 700}@font-face{font-family:Int;src:url(../fonts/Inter.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#18161a;color:#fff}
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden}.f{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.s::after{content:"";position:absolute;inset:0;background:linear-gradient(#000b 0,#0007 32%,#0000 52%,#0000 62%,#0009 100%)}
+.x{position:absolute;z-index:2;left:80px;right:80px;top:210px;font:700 150px/1.14 Osw;text-transform:uppercase}.x small{display:block;font:600 52px/1.35 Int;text-transform:none;margin-top:26px}
+.x b{display:inline-block;background:#ffd60a;color:#18161a;font-size:110px;line-height:150px;min-width:150px;text-align:center;border-radius:75px;margin-bottom:28px}
+.x i{font-style:normal;color:#ffd60a}.x p{font-size:84px;line-height:1.35}
+.lo .x{top:auto;bottom:600px}.lo::after{background:linear-gradient(#0000 35%,#000b 62%,#000c 100%)}
+.lo2 .x{bottom:430px}
+.x .cr{position:absolute;top:100%;font-size:24px;font-weight:500;line-height:1.4;opacity:.85}
+.sm .x{font-size:124px}.dk::after{background:linear-gradient(#000c 0,#000b 45%,#0004 65%,#0009 100%)}
+#cap{position:absolute;z-index:9;left:0;right:0;top:1370px;text-align:center;font:700 66px Osw}#cap div{display:inline-block;background:#18161a;padding:4px 30px 10px}
+</style><div id="st"></div><div id="cap"></div><script src="words.js"></script><script>
+const S=[],st=document.getElementById('st'),cl=x=>Math.min(1,Math.max(0,x));
+// start, photo, object-position, text; data-t = time at which a line fades in
+const sc=(a,img,pos,html,cls='')=>{const d=document.createElement('div');d.className='s '+cls;d.innerHTML=(img?`<img class="f" src="img/${img}.jpg" style="object-position:${pos}">`:'')+`<div class="x">${html}</div>`;st.appendChild(d);if(S.length)S.at(-1).b=a;S.push({a,b:99,d})};
+sc(0,'inaug','55% 50%','Назарбаев туралы <i>8 дерек</i>','lo sm');
+sc(3.68,'y2019','50% 50%','<b>1</b><br>Есімін әжесі қойған<small data-t="6.1">Нұр + Сұлтан = Нұрсұлтан</small>','lo sm');
+sc(9.15,'village','50% 50%','<b>2</b><br>Ауылда туған<small data-t="10.2">Шамалған, 1940 жылғы 6 шілде</small>');
+sc(13.7,'furnace','50% 50%','<b>3</b><br>Металлург<small data-t="16.0">Украинада оқыған</small>');
+sc(17.15,'temirtau','50% 50%','<b>3</b><br>Теміртау<small>Домна пешінде жұмыс істеген</small>');
+sc(19.7,'wrestle','36% 50%','<b>4</b><br>Күрескен<small data-t="20.5">Жас кезінде</small>');
+sc(22.8,'almaty','50% 50%','<b>5</b><br>43 жаста<small data-t="24.6">Қазақ КСР үкіметінің басшысы,<br>1984 жыл</small>');
+sc(26.9,'inaug','55% 50%','<b>6</b><br>Тұңғыш президент<small>1991 жыл</small>','lo');
+sc(30.5,'cis','36% 50%','<b>6</b><br>Жалғыз кандидат<small>1991 жылғы сайлауда</small>','lo');
+sc(33.08,'khan','50% 50%','<b>7</b><br>Гимн мәтіні<small data-t="34.3">Авторларының бірі, Жұмекен Нәжімеденовпен бірге</small>','dk');
+sc(36.54,'night','68% 50%','<b>8</b><br>Елорда<br><span data-t="39.88"><i>Нұр-Сұлтан</i></span><small data-t="39.88">2019–2022</small>');
+sc(41.3,'y2019','50% 50%','<span style="font-size:100px">30 жылға жуық<br><i>билікте</i></span><small data-t="43.2">2019 жылы қызметінен кетті</small>','lo sm');
+sc(46.12,'baiterek','50% 50%','Қай дерек <i>таңғалдырды?</i><br><span data-t="47.95" style="display:inline-block;background:#d7263d;border-radius:30px;padding:0 50px 10px;margin-top:40px;font-size:120px">Пікірге жаз!</span><small data-t="47.95" style="font-size:64px">@lifeofdake</small><small class="cr">Фото (өңделген): EgemenMedia, Adam Harangozó, Wassily, Sinchalak Musulmon, Matti Blume (CC BY-SA), Viktor Mácha, Radosław Botev, kremlin.ru (CC BY), D. Nabijan, Quarot (CC0), Wikimedia Commons · Дауыс: ElevenLabs</small>','lo lo2 sm');
+const cap=document.getElementById('cap');
+window.render=t=>{for(const s of S){const on=t>=s.a&&t<s.b;s.d.style.visibility=on?'visible':'hidden';if(!on)continue;
+s.d.querySelectorAll('[data-t]').forEach(e=>e.style.opacity=cl((t-e.dataset.t)/.2))}
+const c=CAP.find((c,i)=>t>=c[0][1]-.03&&t<Math.min(c.at(-1)[2]+.25,CAP[i+1]?CAP[i+1][0][1]-.03:99));
+cap.innerHTML=c&&!(t>46.1)?'<div>'+c.map(w=>`<span style="color:${t>=w[1]-.02?'#ffd60a':'#fff'}">${w[0].toUpperCase()}</span>`).join(' ')+'</div>':''};
+window.CUTS=S.map(s=>s.a);window.HITS=[];
+</script>

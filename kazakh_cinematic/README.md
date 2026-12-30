@@ -11,7 +11,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 PYTHON=.venv/bin/python ./build.sh
 ```
 
-Нәтижесі: `final/shot01_test.mp4`. Видео мен кадрлар репозиторийге салынбайды. Рендер 4 ядролы CPU-да шамамен 45 минут алады.
+Нәтижесі: `final/shot01_test.mp4`. Видео мен кадрлар репозиторийге салынбайды. Рендер 4 ядролы CPU-да шамамен 65 минут алады.
 
 ## Құрылымы
 

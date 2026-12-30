@@ -7,7 +7,7 @@ from . import sdf
 from .fur import groom, unit
 
 HINGE = np.array([0, -.12, -.24])
-EYE = np.array([.196, -.448, .118])
+EYE = np.array([.192, -.424, .116])
 EYE_R = .078
 
 

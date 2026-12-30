@@ -245,7 +245,7 @@ for k, loc, rz, sc in (('hare_l', (-.70, -1.62, -.74), -.80, .82), ('hare_r', (.
         e = add(k + 'ear', None, g); e.location = (s * .085, -.07, .16)
         mesh('hear', R['ear']['v'], R['ear']['f'], RSKIN, e); strands('hearf', R['ear'], e, .0028)
         es.append((e, s))
-        eyeball('heye', (s * .190, .115, .062), .056, (s * 1, .28, .12), 1.02, .55, (.42, .17, .045), (.24, .085, .022), g)
+        eyeball('heye', (s * .186, .117, .063), .054, (s * 1, .28, .12), 1.05, .66, (.26, .100, .028), (.13, .045, .013), g)
     rw = np.random.default_rng(8)
     q = np.linspace(0, 1, K)[:, None]
     hw = np.array([np.array([s * .085, .33, -.075 + rw.uniform(-.03, .02)]) + np.array([s, rw.uniform(-.5, .25), rw.uniform(-.35, .25)]) * rw.uniform(.20, .34) * q
@@ -315,7 +315,7 @@ def apply(p):
         op = .40 * (1 - p['lid'])   # half-opening angle
         # rotate lid halves away from the slit, slanted down towards the nose
         l.rotation_mode = 'XYZ'
-        l.rotation_euler = (-(op if up > 0 else -op * 1.15), s * (-.30 if up > 0 else -.20), 0)
+        l.rotation_euler = (-(op if up > 0 else -op * 1.75), s * (-.30 if up > 0 else -.20), 0)
     gust = (.030 * np.sin(p['wind'] * 2.1 + ph) + .016 * np.sin(p['wind'] * 4.7 + 1.7 * ph))[:, None, None]
     q = NP + gust * sway * np.array([1., .1, .15])
     neck_fur.data.attributes['position'].data.foreach_set('vector', q.astype('f').ravel()); neck_fur.data.update_tag()

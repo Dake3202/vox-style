@@ -77,7 +77,13 @@ def frame(job):
     if ch.shape[:2] != (h, w):
         ch = np.asarray(Image.open(src).convert('RGBA').resize((w, h), Image.LANCZOS), 'f') / 255
     al = ch[..., 3:]
-    rgb = to_lin(ch[..., :3])
+    pre = np.concatenate([to_lin(ch[..., :3]) * al, al], -1)          # soften sampling speckle on fur edges
+    soft = np.stack([gaussian_filter(pre[..., k], .75) for k in range(4)], -1)
+    m = np.clip(4 * al * (1 - al) * 1.5, 0, 1)
+    m = np.clip(gaussian_filter(m[..., 0], 1.2)[..., None] * 1.6, 0, 1)
+    pre = pre * (1 - m) + soft * m
+    al = pre[..., 3:]
+    rgb = pre[..., :3] / np.maximum(al, 1e-4)
     wrap = np.stack([gaussian_filter(img[..., k], 14) for k in range(3)], -1)   # backlight bleeding over the fur edge
     edge = np.clip(gaussian_filter(1 - al[..., 0], 9), 0, 1)[..., None] * al
     rgb = rgb + wrap * edge * .55

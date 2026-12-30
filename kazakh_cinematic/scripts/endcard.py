@@ -86,8 +86,8 @@ dark = np.clip((np.arange(H) / H - .56) / .16, 0, 1); dark = (dark * dark * (3 -
 for n in [int(x) for x in a.frames.split(',')] if a.frames else sorted(int(p.stem) for p in src.glob('*.png')):
     t = n / FPS
     x = np.asarray(Image.open(src / f'{n:04}.png').resize((W, H), Image.LANCZOS), 'f')
-    k = .80 * ease(t, .2, 1.0)
-    x = x * (1 - dark * k) + np.array([7, 18, 22]) * dark * k
+    k = .80                                              # always on: hides where the bust ends
+    x = x * (1 - dark * k) + np.array([7, 18, 22]) * dark * k * ease(t, -.3, .5)
     im = Image.fromarray((x + .5).astype('u1')).convert('RGBA')
     if t > .5:
         paste(im, ICON, left + ICON.width / 2, YR, max(pop(t, .5), .02))

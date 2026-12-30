@@ -9,6 +9,7 @@ Fast-cut, Vox-style explainer videos about Astana and Shymkent, in Kazakh. They 
 | `shymkent/shymkent_vox_9x16.mp4` | 1080×1920, with a closing call to action | 49 s |
 | `qyshu/qyshu_9x16.mp4` | 1080×1920, health tips over plain photos, with a closing call to action | 40 s |
 | `nazarbayev/nazarbayev_9x16.mp4` | 1080×1920, eight biography facts about Nursultan Nazarbayev over plain photos | 50 s |
+| `zhanazhyl/zhanazhyl_9x16.mp4` | 1080×1920, hand-drawn cartoon: six things to do in the two days before New Year | 45 s |
 
 ## Build
 
@@ -21,6 +22,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./shymkent/build.sh   # Shymkent
 ./qyshu/build.sh      # itching health tips
 ./nazarbayev/build.sh # Nazarbayev biography facts
+./zhanazhyl/build.sh  # New Year cartoon
 ```
 
 The videos and intermediate files are not committed.
@@ -37,6 +39,7 @@ The videos and intermediate files are not committed.
 - `shymkent/`: the Shymkent video, with its own scenes, audio mix and photos; it shares `fonts/`, `data/`, `prep.py` and the music
 - `qyshu/`: the health tips video; `timing.py` holds the voiceover sections and caption timings
 - `nazarbayev/`: the Nazarbayev biography facts video, same layout as `qyshu/`
+- `zhanazhyl/`: the New Year cartoon; all artwork is drawn in code in `index.html`, one function per scene, and scene starts are in `timing.py`
 
 ## Credits
 
@@ -74,4 +77,4 @@ Photos from Wikimedia Commons, resized here and cropped and halftoned in the vid
 - `nazarbayev/img/baiterek.jpg`: [Baiterek August](https://commons.wikimedia.org/wiki/File:Baiterek_August.jpg), Quarot, CC0
 - `nazarbayev/img/night.jpg`, `khan.jpg`: copies of `img/night.jpg` (Matti Blume, CC BY-SA 4.0) and `img/khan1.jpg` (Dauren Nabijan, CC0)
 
-Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif and Inter, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms.
+Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif, Inter and Shantell Sans, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms.

@@ -89,6 +89,51 @@ def coat(root, part):
     return c, tip
 
 
+# ---------- scar across the eye on screen left ----------
+SCAR = np.array([[-.120, .430], [-.150, .345], [-.172, .260], [-.205, .120], [-.232, .010], [-.262, -.070], [-.275, -.135]])  # x, z
+SCAR_RGB = np.array([.115, .026, .030])
+
+
+def scar_path(n=60):
+    t = np.linspace(0, 1, n)
+    s = np.linspace(0, 1, len(SCAR))
+    w = .016 * np.sin(np.pi * np.clip(t * .96 + .02, 0, 1)) ** .7 * (1 + .30 * np.sin(t * 61) + .22 * np.sin(t * 107 + 1))     # half width, tapered at both ends
+    return np.stack([np.interp(t, s, SCAR[:, 0]) + .004 * np.sin(t * 19), np.interp(t, s, SCAR[:, 1])], 1), w
+
+
+def shave_scar(P, base, tip):
+    """Part the fur along the scar and redden what is left at its edges."""
+    c, w = scar_path()
+    r = P[:, 0]
+    d = np.linalg.norm(r[:, None, [0, 2]] - c[None], axis=2) - w[None]
+    d = np.where(r[:, 1] < .05, d.min(1), 1)
+    k = smooth(d, -.004, .026)[:, None]
+    P = r[:, None] + (P - r[:, None]) * (.05 + .95 * k)[:, None]
+    return P.astype('f'), base * k + SCAR_RGB * .6 * (1 - k), tip * k + SCAR_RGB * (1 - k)
+
+
+def scar_mesh(v):
+    """Raised ridge laid on the head surface, broken where the eye opens."""
+    c, w = scar_path()
+    front = v[v[:, 1] < .1]
+    parts = []
+    for keep in (c[:, 1] > EYE[2] + .062, c[:, 1] < EYE[2] - .062):
+        pts, ws = c[keep], w[keep]
+        V, m = [], 9
+        for (x, z), r in zip(pts, ws):
+            near = np.hypot(front[:, 0] - x, front[:, 2] - z) < .022
+            y = front[near, 1].min() if near.any() else V[-1][1]
+            for a in np.linspace(0, np.pi, m):
+                V.append([x + r * np.cos(a), y + .004 - .005 * np.sin(a) * r / .016, z])
+        V = np.array(V)
+        y = V[:, 1].reshape(-1, m)
+        ker = np.ones(5) / 5
+        V[:, 1] = np.stack([np.convolve(np.pad(y[:, i], 2, 'edge'), ker, 'valid') for i in range(m)], 1).ravel()
+        F = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(len(pts) - 1) for j in range(m - 1)]
+        parts.append((V, np.array(F)))
+    return parts
+
+
 def part_groom(name, v, f, n, rng):
     if name == 'ear':
         inner = lambda p: (p[:, 1] < -.0) & (np.abs(p[:, 0]) < .15)
@@ -138,6 +183,8 @@ def build(quality=1.0, seed=7):
         v, f = sdf.mesh(fn, lo, hi, st)
         P, r = part_groom(name, v, f, int(n * quality), rng)
         base, tip = coat(r, name)
+        if name == 'head':
+            P, base, tip = shave_scar(P, base, tip)
         out[name] = dict(v=v, f=f, P=P, base=base, tip=tip)
     return out
 

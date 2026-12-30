@@ -81,6 +81,7 @@ def fur_material():
 FUR = fur_material()
 SKIN = material('skin', (.010, .009, .011), .9, spec=.08)
 RSKIN = material('hare skin', (.09, .035, .016), .8, spec=.2)
+SCAR = material('scar', tuple(wolf.SCAR_RGB), .62, spec=.25)
 NOSE = material('nose', (.010, .009, .011), .48, coat=.18)
 GUM = material('gum', (.055, .012, .014), .3, coat=.4)
 TOOTH = material('tooth', (.62, .55, .42), .25, coat=.3)
@@ -160,6 +161,8 @@ def J(o): return under(o, wolf.HINGE)
 
 jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
 H(mesh('head', W['head']['v'], W['head']['f'], SKIN, head)); H(strands('head_fur', W['head'], head, .0036))
+for sv, sf in wolf.scar_mesh(W['head']['v']):
+    H(mesh('scar', sv, sf, SCAR, head))
 J(mesh('jaw', W['jaw']['v'], W['jaw']['f'], SKIN, jaw)); J(strands('jaw_fur', W['jaw'], jaw, .0034))
 mesh('neck', W['neck']['v'], W['neck']['f'], SKIN, neck)
 neck_fur = strands('neck_fur', W['neck'], neck, .0048)

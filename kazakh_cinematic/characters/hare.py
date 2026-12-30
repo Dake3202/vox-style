@@ -24,12 +24,16 @@ def ear_fn(p):
     return sdf.carve(d, (np.linalg.norm(q, axis=-1) - 1) * w * .4, .01)
 
 
+def eye_dist(p):
+    return np.linalg.norm(p - np.stack([np.sign(p[:, 0]) * .19, 0 * p[:, 1] + .117, 0 * p[:, 2] + .063], 1), axis=1)
+
+
 def build(quality=1.0, seed=3):
     rng = np.random.default_rng(seed)
     n = lambda k: int(k * quality)
     v, f = sdf.mesh(body_fn, (-.65, -.7, -1.2), (.65, .5, .3), .022)
     P, r = groom(v, f, n(70000), lambda p: np.stack([p[:, 0] * .6, -1 + 0 * p[:, 0], -.9 * smooth(-p[:, 2], -.1, .25)], 1),
-                 lambda p: .045 + .10 * smooth(-p[:, 1], -.12, .2), lambda p: np.full(len(p), .22), rng, clump=40,
+                 lambda p: (.045 + .10 * smooth(-p[:, 1], -.12, .2)) * (.12 + .88 * smooth(eye_dist(p), .060, .125)), lambda p: np.full(len(p), .22), rng, clump=40,
                  density=lambda c: (np.linalg.norm(c - np.stack([np.sign(c[:, 0]) * .205, 0 * c[:, 1] + .115, 0 * c[:, 2] + .062], 1), axis=1) > .050) * 1.)
     belly = smooth(-r[:, 2], .02, .2)[:, None] * smooth(r[:, 1], -.1, .1)[:, None]
     rust, dark, pale = np.array([.225, .098, .043]), np.array([.05, .022, .012]), np.array([.42, .27, .16])
@@ -43,8 +47,8 @@ def build(quality=1.0, seed=3):
     v, f = sdf.mesh(ear_fn, (-.2, -.14, -.08), (.2, .14, .78), .010)
     P, r = groom(v, f, n(20000), lambda p: np.stack([p[:, 0], 0 * p[:, 0], 1 + 0 * p[:, 0]], 1),
                  lambda p: np.where((p[:, 1] > 0) & (np.abs(p[:, 0]) < .07), .012, .032), lambda p: np.full(len(p), .18), rng, clump=25, droop=0)
-    t = smooth(r[:, 2], .52, .70)[:, None]
+    t = np.maximum(smooth(r[:, 2], .50, .68), .75 * smooth(np.abs(r[:, 0]), .085, .115))[:, None]
     inner = ((r[:, 1] > .0) & (np.abs(r[:, 0]) < .075))[:, None]
-    base = np.where(inner, [.36, .13, .10], rust * .8) * (1 - t) + dark * .4 * t
+    base = np.where(inner, [.40, .135, .115], rust * .8) * (1 - t) + dark * .4 * t
     out['ear'] = dict(v=v, f=f, P=P, base=base, tip=base * 1.5)
     return out

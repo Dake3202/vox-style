@@ -9,7 +9,7 @@ import sys
 import time
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -83,6 +83,10 @@ SKIN = material('skin', (.010, .009, .011), .9, spec=.08)
 RSKIN = material('hare skin', (.09, .035, .016), .8, spec=.2)
 SCAR = material('scar', tuple(wolf.SCAR_RGB), .62, spec=.25)
 NOSE = material('nose', (.010, .009, .011), .48, coat=.18)
+GLINT = material('glint', (1, .93, .85), .3, emit=1.2)
+LID = material('hare lid', (.17, .08, .038), .85, spec=.15)
+_at = LID.node_tree.nodes.new('ShaderNodeAttribute'); _at.attribute_name = 'col'
+LID.node_tree.links.new(_at.outputs['Color'], LID.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
 HNOSE = material('hare nose', (.16, .055, .045), .5)
 GUM = material('gum', (.055, .012, .014), .3, coat=.4)
 TOOTH = material('tooth', (.50, .42, .29), .32, coat=.25)
@@ -151,6 +155,29 @@ def eyeball(name, loc, r, front, iris, pupil, inner, outer, parent):
     c *= (ss(a, pupil - .02, pupil + .05) * (1 - .9 * ss(a, iris - .16, iris)))[:, None]
     rgba = np.concatenate([np.maximum(c, .002), np.ones((len(c), 1))], 1).astype('f')
     o.data.attributes.new('col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', rgba.ravel())
+    return o
+
+
+def eyelid(loc, r, front, wide, high, parent, seg=120, tilt=0.):
+    """Fur-coloured shell around an eyeball with an almond opening and a dark rim."""
+    o = ball('eyelid', loc, r, LID, parent, seg=seg)
+    v = np.array([x.co for x in o.data.vertices]); u = v / np.linalg.norm(v, axis=1, keepdims=True)
+    f = np.array(front, float); f /= np.linalg.norm(f)
+    e1 = np.cross(f, [0, 0, 1.]); e1 /= np.linalg.norm(e1); e2 = np.cross(e1, f)
+    a, th = np.arccos(np.clip(u @ f, -1, 1)), np.arctan2(u @ e2, u @ e1)
+    th = th + tilt                                       # slant of the opening, frowning towards the nose
+    lim = 1 / np.sqrt((np.cos(th) / wide) ** 2 + (np.sin(th) / high) ** 2)
+    a2 = np.maximum(a, lim)                              # slide the cap onto the rim, leaving a clean opening
+    side = u - (u @ f)[:, None] * f; side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-6)
+    w = (np.cos(a2)[:, None] * f + np.sin(a2)[:, None] * side) * r
+    o.data.vertices.foreach_set('co', w.astype('f').ravel())
+    faces = np.array([list(p.vertices) for p in o.data.polygons])
+    keep = faces[(a[faces] > lim[faces]).any(1)]
+    d = bpy.data.meshes.new('eyelid'); d.from_pydata(w.tolist(), [], keep.tolist()); d.shade_smooth(); d.materials.append(LID)
+    k = np.clip((a2 - lim) / np.where(u[:, 2] > f[2], .75, .38), 0, 1)[:, None] ** 2.2
+    rgba = np.concatenate([np.array([.006, .007, .005]) * (1 - k) + np.array([.17, .080, .038]) * k, np.ones((len(w), 1))], 1)
+    d.attributes.new('col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', rgba.astype('f').ravel())
+    o.data = d
     return o
 
 
@@ -245,7 +272,10 @@ for k, loc, rz, sc in (('hare_l', (-.70, -1.62, -.74), -.80, .82), ('hare_r', (.
         e = add(k + 'ear', None, g); e.location = (s * .085, -.07, .16)
         mesh('hear', R['ear']['v'], R['ear']['f'], RSKIN, e); strands('hearf', R['ear'], e, .0028)
         es.append((e, s))
-        eyeball('heye', (s * .186, .117, .063), .054, (s * 1, .28, .12), 1.05, .66, (.26, .100, .028), (.13, .045, .013), g)
+        c = (s * .184, .117, .063)
+        eyeball('heye', c, .056, (s * 1, -.22, .16), 1.0, .40, (.50, .085, .035), (.20, .026, .012), g)
+        eyelid(c, .0600, (s * 1, -.38, .02), 1.12, .56, g, tilt=s * .30)
+        d = np.array([s * 1, -.30, .30]); ball('glint', np.array(c) + d / np.linalg.norm(d) * .0555, .0046, GLINT, g, seg=16)
     rw = np.random.default_rng(8)
     q = np.linspace(0, 1, K)[:, None]
     hw = np.array([np.array([s * .085, .33, -.075 + rw.uniform(-.03, .02)]) + np.array([s, rw.uniform(-.5, .25), rw.uniform(-.35, .25)]) * rw.uniform(.20, .34) * q
@@ -323,7 +353,8 @@ def apply(p):
         back, tremble = p[k]
         g.rotation_euler = (.22, 0, rz + tremble)
         for e, s in es:
-            e.rotation_euler = (.55 + back * 1.6, s * (.55 + .3 * back), s * -.75)
+            lean = Euler((.55 + back * 1.6, s * (.55 + .3 * back), s * -.75)).to_matrix().to_4x4()
+            e.matrix_basis = Matrix.Translation((s * .085, -.07, .16)) @ lean @ Matrix.Rotation(s * -.55, 4, 'Z')   # pink side turned to camera
     c = p['cam']
     cam.location = (.05 * c, -4.95 + .50 * c, -.42 + .08 * c)
     cam.rotation_euler = (Vector((0, 0, -.13)) - cam.location).to_track_quat('-Z', 'Y').to_euler()

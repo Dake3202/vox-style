@@ -1,17 +1,11 @@
 """Voice post-processing, mouth track and final sound mix for shot 01 (numpy + ffmpeg only)."""
 import numpy as np
-from sound import A, FPS, SR, band, env, exhale, growl, heartbeat, hit, load, master, mouth_track, put, rng  # noqa: F401
+from sound import A, FPS, SR, band, env, exhale, growl, heartbeat, hit, load, master, mouth_track, put, rng, wolf_voice  # noqa: F401
 
 DUR, AT = 8.0, 1.85
 N = int(SR * DUR)
 
-# voice: first line of the designed wolf voice, 1.5 semitones down, kept dry and close
-k = .917
-v = load(str(A / 'wolf_voice.mp3'), f'atrim=start=0:end=3.95,afade=t=out:st=3.85:d=0.1,aresample=44100,asetrate={round(44100 * k)},aresample={SR},atempo={1 / k:.5f}')
-low = band(v, 70, 260)
-v = v / np.abs(v).max() + low / np.abs(low).max() * .30
-v = np.tanh(v * 1.2) / np.tanh(1.2)
-
+v = wolf_voice('wolf_voice.mp3', 0, 3.95)      # first line, approved take
 line = np.zeros(N); put(line, v, AT)
 m = mouth_track(line, 'shot01')
 

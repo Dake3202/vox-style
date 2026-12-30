@@ -64,12 +64,12 @@ def make(name, look, quality=1., seed=21, notch=False):
                    + np.array([s, rng.uniform(-.25, .35), rng.uniform(-.35, .22)]) * rng.uniform(.18, .34) * q + np.array([0, 0, -.06]) * q ** 2
                    for s in (-1, 1) for _ in range(9)], 'f')
     h(strands('whiskers', dict(P=wh, base=np.full((18, 3), .10), tip=np.full((18, 3), .42)), head, .0009))
-    eyes, lids, ears = [], [], []
+    eyes, lids, ears, glints = [], [], [], []
     for s in (-1, 1):
         g = add('eye', None, head); g.matrix_parent_inverse = Matrix.Translation(-PIV); g.location = H.EYE * [s, 1, 1]
         gaze = add('gaze', None, g)
         eyeball('eye', (0, 0, 0), H.EYE_R, (s * .42, -1, 0), .82, .33, *L['iris'], gaze)
-        d = np.array([s * .42 + .22, -1., .36]); ball('glint', d / np.linalg.norm(d) * H.EYE_R, .0052, GLINT, g, seg=16)
+        d = np.array([s * .42 + .22, -1., .36]); glints.append(ball('glint', d / np.linalg.norm(d) * H.EYE_R, .0052, GLINT, g, seg=16))
         lids.append(Lid(H.EYE_R * 1.065, s, L['lid'], g)); eyes.append(gaze)
         e = add('ear', None, head); e.matrix_parent_inverse = Matrix.Translation(-PIV)
         mesh('ear', B['ear']['v'], B['ear']['f'], RSKIN, e); strands('ear_fur', B['ear'], e, .0024)
@@ -82,6 +82,8 @@ def make(name, look, quality=1., seed=21, notch=False):
         jaw.location, jaw.rotation_euler = Vector(H.HINGE), (p['jaw'], 0, 0)
         for g in eyes:
             g.rotation_euler = (-p['look_z'], 0, p['look_x'])
+        for g in glints:
+            g.hide_render = p['open'] < .65          # the lid covers the catch-light during a blink
         for l in lids:
             l.set(.98, p['open'] * .56, p['frown'])
         for (e, s), (back, out) in zip(ears, p['ears']):

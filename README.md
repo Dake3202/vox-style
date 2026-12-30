@@ -10,6 +10,7 @@ Fast-cut, Vox-style explainer videos about Astana and Shymkent, in Kazakh. They 
 | `qyshu/qyshu_9x16.mp4` | 1080×1920, health tips over plain photos, with a closing call to action | 40 s |
 | `nazarbayev/nazarbayev_9x16.mp4` | 1080×1920, eight biography facts about Nursultan Nazarbayev over plain photos | 50 s |
 | `zhanazhyl/zhanazhyl_9x16.mp4` | 1080×1920, hand-drawn cartoon: six things to do in the two days before New Year | 45 s |
+| `qantar/qantar_9x16.mp4`, `qantar/cover.png` | 1080×1920, hand-drawn cartoon: five steps for the first day of the year, with a cover image | 38 s |
 
 ## Build
 
@@ -23,6 +24,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./qyshu/build.sh      # itching health tips
 ./nazarbayev/build.sh # Nazarbayev biography facts
 ./zhanazhyl/build.sh  # New Year cartoon
+./qantar/build.sh     # 1 January cartoon and its cover
 ```
 
 The videos and intermediate files are not committed.
@@ -40,6 +42,7 @@ The videos and intermediate files are not committed.
 - `qyshu/`: the health tips video; `timing.py` holds the voiceover sections and caption timings
 - `nazarbayev/`: the Nazarbayev biography facts video, same layout as `qyshu/`
 - `zhanazhyl/`: the New Year cartoon; all artwork is drawn in code in `index.html`, one function per scene, and scene starts are in `timing.py`
+- `qantar/`: the 1 January cartoon, same layout as `zhanazhyl/`; adds camera drift, shifting scene changes and `cover()` for the cover image
 
 ## Credits
 

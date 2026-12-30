@@ -1,0 +1,170 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Sh;src:url(../fonts/ShantellSans-ExtraBold.ttf);font-weight:800}
+*{margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#fff}
+svg{position:absolute;left:0;top:0}text{font:800 60px Sh;fill:#222}
+#cap{position:absolute;left:0;right:0;top:1500px;text-align:center;font:800 64px Sh}
+#cap span{display:inline-block;background:#fff;border:7px solid #222;border-radius:30px 38px 26px 40px;padding:4px 36px 14px;color:#222}
+#cap i{font-style:normal}#cap i.on{color:#e4312b}
+</style>
+<svg id="S" width="1080" height="1920" viewBox="0 0 1080 1920"></svg><div id="cap"></div>
+<script src="words.js"></script>
+<script>
+// Hand-drawn cartoon: every frame is an SVG string; a displacement filter whose seed changes 8 times a second makes the lines "boil".
+const K='#222',SKIN='#ffd8b1',C=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),
+p=(t,a,d=.4)=>C((t-a)/d),eo=x=>1-(1-x)**3,io=x=>x*x*(3-2*x),L=(a,b,k)=>a+(b-a)*k,
+pop=(t,a,d=.45)=>{const x=p(t,a,d);return x<=0?0:x>=1?1:1+2.7*(x-1)**3+1.7*(x-1)**2},   // overshoot
+sin=Math.sin,PI=Math.PI,rnd=i=>{const x=sin(i*127.1+3.7)*43758.5;return x-Math.floor(x)};
+const g=(x,y,s,r,c)=>`<g transform="translate(${x} ${y}) rotate(${r||0}) scale(${s})">${c}</g>`,
+pa=(d,f='none',w=9,c=K,e='')=>`<path d="${d}" fill="${f}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`,
+ci=(x,y,r,f='none',w=9,c=K)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${c}" stroke-width="${w}"/>`,
+re=(x,y,w,h,f,r=14,s=9)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${K}" stroke-width="${s}"/>`,
+tx=(x,y,s,c,f=K,a='middle',e='')=>`<text x="${x}" y="${y}" text-anchor="${a}" style="font-size:${s}px;fill:${f}" ${e}>${c}</text>`,
+// line that draws itself, k 0..1
+dr=(d,k,w,c)=>k<=0?'':pa(d,'none',w,c,`pathLength="1" stroke-dasharray="${k} 2"`),
+op=(o,c)=>`<g opacity="${o}">${c}</g>`;
+const heart=(f)=>pa('M0 60C-90 0-70-70-30-70C-10-70 0-55 0-40C0-55 10-70 30-70C70-70 90 0 0 60Z',f);
+const spark=(x,y,s,t,i)=>g(x,y,s*(.6+.4*sin(t*7+i*2)),t*20,pa('M0-40Q6-6 40 0Q6 6 0 40Q-6 6-40 0Q-6-6 0-40Z','#ffd21f',7));
+const limb=(a,b,bend,c)=>{const mx=(a[0]+b[0])/2-(b[1]-a[1])*bend,my=(a[1]+b[1])/2+(b[0]-a[0])*bend,d=`M${a}Q${mx} ${my} ${b}`;return pa(d,'none',50)+pa(d,'none',33,c)};
+// Character standing on (0,0), about 640 high. lh/rh: hand points, lf/rf: feet
+function man(t,o){o=Object.assign({c:'#ffc91f',tr:'#3d6fd1',face:'smile',lh:[-120,-190],rh:[120,-190],lb:.2,rb:-.2,lf:[-48,0],rf:[48,0],hat:1,hy:0,hr:0,look:0},o);
+ const bl=(t%2.7)<.12,f=o.face,ex=o.look*16,b=o.hy+4*sin(t*4);let s='';
+ const foot=q=>pa(`M${q[0]-22} ${q[1]}q0-30 30-30q44 4 44 30z`,'#fff',8);
+ s+=limb([-30,-200+b],o.lf,.02,o.tr)+limb([30,-200+b],o.rf,-.02,o.tr)+foot(o.lf)+foot(o.rf);
+ s+=o.back||'';
+ const arm=(a,h,bd)=>limb(a,h,bd,o.c)+ci(h[0],h[1],23,SKIN,8);
+ if(o.behind)s+=arm([-58,-355+b],o.lh,o.lb);
+ s+=pa(`M-72 ${-375+b}Q0 ${-420+b} 72 ${-375+b}L80 ${-190+b}Q0 ${-165+b}-80 ${-190+b}Z`,o.c);
+ let h='';
+ if(o.girl)h+=pa('M-112-30C-150 130-110 150-70 140L70 140C120 150 150 120 112-30Z',o.hair||'#6b3a1e');
+ h+=ci(-108,8,20,SKIN)+ci(108,8,20,SKIN)+pa('M-108-10C-108-150 108-150 108-10C108 130-108 130-108-10Z',SKIN);
+ h+=o.hat?'':pa('M-112-10C-130-160 130-170 112-10C90-60 40-80 0-62C-40-80-90-60-112-10Z',o.hair||'#30251f');
+ const eye=x=>bl||f=='happy'?pa(`M${x-15} 6q15-18 30 0`,'none',8):f=='shock'?ci(x,2,20,'#fff',7)+ci(x+ex*.4,2,6,K,1):ci(x,4,11,K,1)+ci(x+4,0,3,'#fff',0);
+ h+=eye(-40+ex)+eye(40+ex);
+ const br=f=='worry'||f=='sad'?12:f=='shock'?6:4,bu=f=='shock'?-46:-32;
+ h+=pa(`M${-58+ex} ${bu+br}L${-26+ex} ${bu-br/2}`,'none',8)+pa(`M${58+ex} ${bu+br}L${26+ex} ${bu-br/2}`,'none',8);
+ h+=ci(-68+ex,38,13,'#ffab94',0)+ci(68+ex,38,13,'#ffab94',0);
+ h+={smile:pa(`M${-26+ex} 42q26 26 52 0`,'none',8),happy:pa(`M${-34+ex} 36h68q-4 46-34 46t-34-46z`,'#c22f2f',8),worry:pa(`M${-28+ex} 58q9-14 18 0t18 0t18 0`,'none',8),sad:pa(`M${-24+ex} 62q24-24 48 0`,'none',8),shock:pa(`M${-20+ex} 58q0-24 20-24t20 24t-20 24t-20-24z`,'#c22f2f',8),talk:pa(`M${-24+ex} 40h48q0 ${10+26*Math.abs(sin(t*13))}-24 ${10+26*Math.abs(sin(t*13))}t-24-${10+26*Math.abs(sin(t*13))}z`,'#c22f2f',8)}[f];
+ if(o.hat)h+=pa(`M-104-66C-90-190 20-230 120-${150+8*sin(t*5)}C80-160 86-110 100-66Z`,'#e4312b')+ci(124,-144+8*sin(t*5),27,'#fff')+pa('M-108-58q108-44 216 0',  'none',50)+pa('M-108-58q108-44 216 0','none',34,'#fff');
+ s+=g(0,-490+b,1,o.hr+2*sin(t*2.3),h);
+ if(!o.behind)s+=arm([-58,-355+b],o.lh,o.lb);
+ s+=arm([58,-355+b],o.rh,o.rb);return s+(o.front||'')}
+const calendar=(top,big,low,c='#e4312b')=>re(-190,-220,380,430,'#fff',22,10)+pa('M-190-120v-78q0-22 22-22h336q22 0 22 22v78z',c,10)+[-100,100].map(x=>pa(`M${x}-250v60`,'none',20)).join('')+tx(0,-145,56,top,'#fff')+tx(0,low?100:120,big.length>2?120:230,big)+(low?tx(0,178,54,low):'');
+const clock=(t,v)=>ci(0,0,130,'#fff',12)+[0,1,2,3].map(i=>pa(`M${108*sin(i*PI/2)} ${-108*Math.cos(i*PI/2)}L${90*sin(i*PI/2)} ${-90*Math.cos(i*PI/2)}`)).join('')+pa(`M0 0L${80*sin(t*v)} ${-80*Math.cos(t*v)}`,'none',10,'#e4312b')+pa(`M0 0L${55*sin(t*v/12+5)} ${-55*Math.cos(t*v/12+5)}`,'none',14)+ci(0,0,9,K);
+const snow=(t,n=26)=>Array.from({length:n},(_,i)=>ci((rnd(i)*1080+30*sin(t+i))|0,((rnd(i+50)*1920+t*(70+70*rnd(i+9)))%1980-30)|0,6+7*rnd(i+20),'#fff',4,'#9db6cf')).join('');
+const tree=(t)=>pa('M-22 0v-60h44v60z','#8a5a33')+pa('M0-420L-90-290H-50L-130-170H-70L-160-50H160L70-170H130L50-290H90Z','#35a35a',10)+[[-40,-250],[45,-205],[-75,-110],[20,-95],[90,-90],[0,-320]].map((q,i)=>ci(q[0],q[1],15,(Math.floor(t*3)+i)%2?'#ffd21f':'#e4312b',7)).join('')+g(0,-425,1.1,0,pa('M0-40L12-12L42-10L18 9L27 38L0 21L-27 38L-18 9L-42-10L-12-12Z','#ffd21f',7));
+const phone=(c)=>re(-62,-115,124,230,'#333',22,8)+re(-48,-92,96,176,c||'#bfe6ff',8,0);
+const firework=(x,y,t,a,c,n=12)=>{const k=p(t,a,.9);if(k<=0||k>=1)return'';let s='';for(let i=0;i<n;i++){const q=i/n*2*PI,r1=L(20,190,eo(k)),r0=L(0,190,eo(p(k,.25,.75)));s+=pa(`M${x+r0*sin(q)} ${y+r0*Math.cos(q)}L${x+r1*sin(q)} ${y+r1*Math.cos(q)}`,'none',12,c)}return s};
+const bubble=(w,h,c,l=1)=>pa(`M${-w/2+30} ${-h/2}H${w/2-30}q30 0 30 30V${h/2-30}q0 30-30 30H${l*w/4+30}L${l*w/3} ${h/2+55}L${l*w/4-20} ${h/2}H${-w/2+30}q-30 0-30-30V${-h/2+30}q0-30 30-30z`,c||'#fff');
+const floor=(y,c)=>pa(`M-20 ${y}Q300 ${y-14} 540 ${y}T1100 ${y}V1960H-20Z`,c,10);
+// number badge + one or two title lines; accents drawn as a marker stroke
+const title=(t,a,n,l1,l2,c)=>g(150,250,pop(t,a),-6,ci(0,0,82,c,11)+tx(0,40,115,n,'#fff'))+
+ g(260,l2?225:285,pop(t,a+.12),0,tx(0,0,l2?96:104,l1,K,'start'))+(l2?g(260,335,pop(t,a+.25),0,tx(0,0,96,l2,c,'start')):'');
+const big=(t,a,y,s,c,f=K)=>g(540,y,pop(t,a),0,tx(0,0,s,c,f));
+const N=SC;
+const drink=(f)=>pa('M-40-70h80l-10 120h-60z','#fff',8)+pa(`M${-38+8*(1-f)} ${-55+90*(1-f)}h${76-16*(1-f)}l${-10*f} ${95*f}h-60z`,'#6fc3ff',f>.05?5:0)+pa('M-40-70h80l-10 120h-60z','none',8);
+const sun=(x,y,r,t)=>g(x,y,1,t*12,Array.from({length:12},(_,i)=>pa(`M${(r+25)*sin(i*PI/6)} ${(r+25)*Math.cos(i*PI/6)}L${(r+62)*sin(i*PI/6)} ${(r+62)*Math.cos(i*PI/6)}`,'none',12,'#f5a800')).join('')+ci(0,0,r,'#ffd21f',10));
+const plane=pa('M-60 0L70-45L20 55L-5 15zM-5 15L70-45','#fff',9);
+const scenes=[
+// 0 the first morning
+t=>{let s='';const q=t>1.5,wake=p(t,.5,.4);
+ s+=sun(820,L(1330,700,eo(p(t,.1,1.6))),110,t)+floor(1330,'#d9efff');
+ s+=q?big(t,1.55,280,118,'Алғашқы күнін')+big(t,2.75,410,88,'қалай бастайсың?','#e4312b'):'';
+ s=q?s:s+big(t,.1,330,170,'1 қаңтар!','#e4312b');
+ s+=g(270,900,1.05*pop(t,.15),3*sin(t*3),calendar('ҚАҢТАР','1'));
+ s+=g(700,1390,1.1,0,man(t,q?{face:'smile',look:-.5,rh:[60,-440],rb:-.55}:{face:'happy',lh:[-150,-560],rh:[150,-560],lb:-.25,rb:.25}));
+ return s+snow(t,16)},
+// 1 no phone, open the window, breathe
+t=>{const w=t>7.3;let s='';
+ if(!w){s+=title(t,N[1]+.3,1,'Телефонға','қарама','#e4312b')+floor(1330,'#ffd9d6');
+  const x=p(t,6.55,.3),sh=x?0:14*sin(t*40)*(sin(t*5)>0);
+  s+=g(770,960,2.1,sh*.5,phone()+[0,1,2].map(i=>g(0,-52+i*48,pop(t,5.2+i*.25),0,re(-40,-17,80,34,['#ff8a80','#ffe27a','#a5e8b0'][i],8,4))).join(''));
+  if(!x)s+=[0,1].map(i=>{const k=(t*1.8+i/2)%1;return op(1-k,pa(`M${600-k*50} 860q-40 100 0 200M${940+k*50} 860q40 100 0 200`,'none',11,'#e4312b'))}).join('');
+  s+=dr('M590 740L950 1180',p(t,6.55,.18),34,'#e4312b')+dr('M950 740L590 1180',p(t,6.73,.18),34,'#e4312b');
+  s+=g(290,1390,1.1,0,man(t,x?{face:'happy',look:-.8,rh:[190,-420],lh:[-90,-250],rb:.1}:{face:'worry',look:.9,rh:[130,-250]}))}
+ else{const o=io(p(t,7.9,.5)),br=sin(C((t-8.45)/1.4)*PI);
+  s+=title(t,-9,1,'Терезені аш,','терең дем ал','#2b8fd1')+floor(1330,'#cfe3f5');
+  s+=re(560,600,430,520,'#aadcff',10,12)+(o>.05?g(0,0,1,0,`<clipPath id="wn"><rect x="566" y="606" width="418" height="508"/></clipPath><g clip-path="url(#wn)">${sun(800,L(1000,760,o),60,t)+pa('M540 1060Q680 900 800 1030Q900 940 1010 1040V1130H540Z','#fff',9)}</g>`):'');
+  const sw=200*(1-o)+28*o;
+  s+=[0,1].map(i=>{const X=i?990-sw-6:566;return re(X,606,sw,508,o>.6?'#d9a566':'#bfe6ff',4,10)+(o<.6?pa(`M${X+sw/2} 610v500`,'none',8):'')}).join('')+pa('M530 1125h490','none',26)+pa('M530 1125h490','none',12,'#d9a566');
+  if(o>=1)s+=[0,1,2].map(i=>{const k=(t*.9+i/3)%1;return op(sin(k*PI),pa(`M${L(620,330,k)} ${800+i*70}q-40-30-80 0t-80 0`,'none',11,'#5fb4e8'))}).join('');
+  s+=g(270,1390,1.1+.05*br,0,man(t,{face:o>=1?'happy':'smile',look:.8,...(o<1?{rh:[200,-420],lh:[-100,-250]}:{lh:[-150-30*br,-300-60*br],rh:[150+30*br,-300-60*br]})}))}
+ return s},
+// 2 a glass of water
+t=>{const d=io(p(t,12.1,.35)),f=1-p(t,12.4,.75),up=t>13.2,c=p(t,12.5,1.1);let s=title(t,N[2]+.3,2,'Бір стақан','су іш','#2b8fd1')+floor(1330,'#cfe3f5');
+ const j=up?Math.abs(sin((t-13.2)*6))*70:0;
+ s+=g(330,1390-j,1.15,0,man(t,up?{face:'happy',lh:[-150,-560],rh:[150,-540],lb:-.25,rb:.25,front:g(150,-575,.8,0,drink(0))}:{face:d>.8?'happy':'smile',look:.4,rh:[L(170,70,d),L(-330,-425,d)],rb:L(-.1,-.5,d),front:g(L(180,45,d),L(-370,-450,d),.95,-50*d,drink(f))}));
+ s+=g(800,960,pop(t,N[2]+.5),0,re(-60,-235,120,60,'#222',10)+re(-130,-185,260,400,'#fff',30,14)+[0,1,2,3].map(i=>c>i/4+.02||i==0?re(-100,125-i*85,200,70,i==0&&c<.3?'#e4312b':'#3ec46d',10,6):'').join('')+pa('M20-120L-60 40H0L-20 160L70-10H8Z',c>=1?'#ffd21f':'#eee',9));
+ if(up)s+=[[590,700],[1000,690],[590,1170],[1000,1200]].map((q,i)=>spark(q[0],q[1],1.4*pop(t,13.2+i*.07),t,i)).join('');return s},
+// 3 a ten-minute walk
+t=>{const clear=p(t,17.5,.5),v=t*260,k=sin(t*8);let s=title(t,N[3]+.3,3,'10 минут','серуенде','#1f9d55');
+ s+=pa('M-20 1330L200 1050L380 1230L620 980L860 1240L1000 1110L1100 1230V1340H-20Z','#cfe0ee',9)+floor(1330,'#fff');
+ s+=[0,1,2].map(i=>g(((i*520-v)%1560+1560)%1560-200,1360,.95,0,tree(0).replace(/#(ffd21f|e4312b)/g,'#fff'))).join('');
+ s+=snow(t,34);
+ const st=a=>[70*sin(a),-40*Math.max(0,Math.cos(a))];const a=t*8;
+ s+=g(430,1420,1.15,0,man(t,{face:clear?'happy':'smile',look:.9,lf:st(a),rf:st(a+PI),lh:[-90-55*k,-215],rh:[90-55*k,-215],lb:.15,rb:-.15,hy:-6*Math.abs(k)}));
+ s+=g(925,520,.85*pop(t,15.8),3*sin(t*5),ci(0,0,125,'#fff',12)+tx(0,25,95,'10')+tx(0,75,40,'минут'));
+ s+=ci(560,790,13,'#fff',7)+ci(600,740,20,'#fff',7);
+ s+=g(780,800,pop(t,16.2),0,pa('M-130 60q-80-10-60-80q10-60 80-50q40-70 120-40q90-10 90 60q60 50-10 100q-90 50-220 10z','#fff'))+
+  (clear<1?op(1-clear,g(775,800,pop(t,16.3),0,dr('M-110 0C-40-90 20 80 60-20S-70-70-50 20S110 50 110-20',1,13,'#777'))):'')+
+  (clear>0?g(785,790,.95*pop(t,17.6),0,pa('M-22 40q0-26-18-42a52 52 0 1 1 80 0q-18 16-18 42z','#ffd21f',9)+pa('M-18 56h36','none',10)+[-60,-30,0,30,60].map(q=>pa(`M${72*sin(q*PI/90)} ${-32-72*Math.cos(q*PI/90)}l${20*sin(q*PI/90)} ${-20*Math.cos(q*PI/90)}`,'none',8,'#f5a800')).join('')):'');
+ return s},
+// 4 hug someone close
+t=>{const h=io(p(t,21.2,.55)),w=p(t,22.45,.2);let s=title(t,N[4]+.3,4,'Жақыныңды','құшақта','#e4312b')+floor(1330,'#ffd9d6');
+ const x=L(200,452,h),X=L(880,628,h),bob=h>=1?3*sin(t*5):0;
+ s+=g(X,1390,1.12,-bob-4*h,man(t,{c:'#ff8fb1',tr:'#6a5acd',hat:0,girl:1,hair:'#8d8d95',look:-.8,face:h>=1?'happy':'smile',lh:h>=1?[-150,-300]:[-150,-400],rh:[110,-200]}));
+ s+=g(x,1390,1.12,bob+4*h,man(t,{look:.8,face:h>=1?'happy':'smile',lh:h>=1?[90,-250]:[-110,-200],lb:h>=1?-.2:.2,rh:h>=1?[205,-320]:[150,-400]}));
+ if(h>=1&&!w)s+=g(540,540,1.5*pop(t,21.6)*(1+.07*sin(t*9)),0,heart('#ff4d5e'));
+ if(w)s+=g(560,530,pop(t,22.4),-2,bubble(760,200,'#fff',-.4)+tx(0,22,66,'Сені жақсы көрем!'));
+ if(h>=1)s+=[0,1,2,3,4,5].map(i=>{const k=(t*.6+i/6)%1;return op(1-k,g((i%2?900:150)+60*sin(t*2+i*2),1200-k*480,.55,0,heart('#ff8fa0')))}).join('');return s},
+// 5 write one goal, hang it up
+t=>{const h=io(p(t,27.35,.6)),pin=p(t,28.2,.15);let s=title(t,N[5]+.3,5,'Мақсатыңды','қағазға жаз','#8f4fd1')+floor(1330,'#e6daf7');
+ const wr=t>25.5&&t<27.2,px=L(720,740,h),py=L(960,840,h);
+ s+=g(px,py,pop(t,24.5)*(1.08),pin>=1?3*sin(t*3):L(4,0,h),re(-240,-270,480,520,'#fffbe6',10,10)+tx(0,-165,47,'2027 мақсатым','#8f4fd1')+dr('M-180-120H180',1,6,'#8f4fd1')+
+  dr('M-170-20q30-50 60 0t60 0t60 0t60 0t60 0t40 0',p(t,25.5,.8),15,'#222')+dr('M-170 80q30-50 60 0t60 0t60 0t50 0',p(t,26.3,.7),15,'#222')+(t>26.9?g(150,170,.9*pop(t,26.95),0,pa('M0-40L12-12L42-10L18 9L27 38L0 21L-27 38L-18 9L-42-10L-12-12Z','#ffd21f',8)):''));
+ if(pin>0)s+=g(740,L(420,580,pin),1.3,0,ci(0,0,30,'#e4312b',9)+pa('M0 32v24','none',9));
+ const wx=wr?L(-150,130,((t-25.5)*1.25)%1):0,wy=t>26.3?80:-20;
+ const hx=wr?(px+wx-270)/1.08:h>0&&h<1?200:0;
+ s+=g(250,1390,1.08,0,man(t,wr?{look:.9,face:'smile',rh:[Math.min(330,hx),(py+wy-1390)/1.08+30],rb:.05,front:g(Math.min(330,hx)+8,(py+wy-1390)/1.08+10,1,35,pa('M-12-70h24v90l-12 24l-12-24z','#ffd21f',7))}:pin>=1?{look:.8,face:'happy',lh:[-150,-540],lb:-.25,rh:[130,-220]}:h>0?{look:.9,face:'smile',rh:[L(200,290,h),L(-330,-520,h)],lh:[-110,-200]}:{look:.9}));
+ if(pin>=1)s+=[[430,560],[1010,570],[1015,1130],[470,1140]].map((q,i)=>spark(q[0],q[1],1.3*pop(t,28.3+i*.07),t,i)).join('');return s},
+// 6 one good day, one good year
+t=>{const y=t>31.4;let s='';
+ if(y)s+=g(540,900,1,t*14,Array.from({length:14},(_,i)=>`<path d="M0 0L${1600*sin(i/7*PI)} ${1600*Math.cos(i/7*PI)}L${1600*sin((i+.5)/7*PI)} ${1600*Math.cos((i+.5)/7*PI)}Z" fill="#ffe27a"/>`).join(''));
+ s+=floor(1330,y?'#ffc91f':'#cdeccf');
+ s+=y?big(t,31.45,270,120,'Жылың да')+big(t,32.0,400,90,'жақсы басталады!','#e4312b'):big(t,N[6]+.3,270,120,'Бірінші күнің')+big(t,30.55,410,124,'жақсы өтсе...','#1f9d55');
+ if(!y)s+=g(720,900,1.15,2*sin(t*3),calendar('ҚАҢТАР','1'))+dr('M620 960l80 90l170-220',p(t,30.6,.3),36,'#1f9d55');
+ else for(let i=0;i<12;i++){const X=560+(i%3)*165,Y=600+(i/3|0)*170;s+=g(X,Y,pop(t,31.45+i*.03),0,re(-70,-70,140,140,'#fff',16,9)+pa('M-66-32v-20q0-14 14-14h104q14 0 14 14v20z','#e4312b',7)+tx(0,42,64,i+1)+dr('M-42 14l30 34l66-80',p(t,31.75+i*.075,.15),17,'#1f9d55'))}
+ const j=y?60*Math.abs(sin((t-31.4)*5)):0;
+ s+=g(270,1390-j,1.12,0,man(t,y?{face:'happy',lh:[-150,-560],rh:[150,-560],lb:-.25,rb:.25}:{face:'smile',look:.8,rh:[170,-410]}));
+ if(y)s+=firework(140,640,t,31.7,'#3d6fd1')+firework(400,620,t,32.1,'#8f4fd1')+firework(130,1000,t,32.5,'#1f9d55');return s},
+// 7 follow and share
+t=>{const f=t>34.75,sh=t>35.2;let s=big(t,N[7]+.35,250,112,'Инстаграмыма')+big(t,34.6,375,130,'жазыл!','#e4312b')+floor(1330,'#e6daf7');
+ s+=g(700,900,pop(t,N[7]+.1),0,re(-235,-400,470,820,'#333',50,12)+re(-205,-350,410,720,'#fff',20,5)+
+  `<g transform="translate(0 -215)">${ci(0,0,92,'#ffe27a',10)}<g transform="translate(0 32) scale(.5)">${ci(0,0,104,SKIN,16)+ci(-38,4,13,K,1)+ci(38,4,13,K,1)+pa('M-34 40q34 30 68 0','none',14)+pa('M-104-50C-90-180 20-220 120-140C80-150 86-110 100-50Z','#e4312b',16)+pa('M-108-50q108-44 216 0','none',46)+pa('M-108-50q108-44 216 0','none',24,'#fff')}</g></g>`+
+  tx(0,-55,62,'@lifeofdake')+g(0,50,f?pop(t,34.75):1+.05*sin(t*9),0,re(-165,-52,330,104,f?'#1f9d55':'#2b8fd1',26)+tx(0,18,f?47:56,f?'Жазылдың!':'Жазылу','#fff'))+
+  [0,1,2,3,4,5].map(i=>re(-190+(i%3)*130,130+(i/3|0)*112,120,102,['#ffd9d6','#cdeccf','#cfe3f5','#fde3bf','#e6daf7','#ffe27a'][i],8,4)).join(''));
+ if(!f)s+=g(L(900,770,eo(p(t,34.2,.5))),L(1200,990,eo(p(t,34.2,.5))),1.2,0,pa('M0 0l0 78l20-18l16 36l22-10l-16-34h28z','#fff',8));
+ s+=g(215,1390,1.05,0,man(t,{face:t<36.3?'talk':'happy',look:.7,rh:[150,sh?-520:-420],rb:.1,lh:[-110,-200]}));
+ if(sh){const k=io(p(t,35.25,.9));s+=dr('M330 860Q520 560 960 610',k,8,'#8f4fd1')+(k>0?g(L(330,960,k),860-250*sin(k*PI*.5)-60*sin(k*PI),1.25,-22+20*k,plane):'')+g(540,1735,pop(t,35.4),-2,re(-330,-85,660,150,'#e4312b',36)+tx(0,18,70,'Досыңа жібер!','#fff'))}
+ return s}];
+const BG=['#e8f3fc','#ffeceb','#e8f3fc','#e9f8ea','#ffeceb','#f4edfd','#e9f8ea','#f4edfd'];
+const page=i=>`<rect width="1080" height="1920" fill="${BG[i]}"/><path d="${Array.from({length:18},(_,k)=>`M${k*60+30} 0V1920`).join('')}${Array.from({length:32},(_,k)=>`M0 ${k*60+30}H1080`).join('')}" stroke="#7aa0c4" stroke-opacity=".17" stroke-width="3"/>`;
+window.render=t=>{let i=0;while(i<SC.length-1&&t>=SC[i+1])i++;const k=i?io(p(t,SC[i],.36)):1,seed=Math.floor(t*8)%4+1;
+ // camera: every scene drifts sideways while pushing in, the grid moves slower than the drawing, and mid-scene cuts get a zoom punch
+ const cam=(j,tt)=>{const a=SC[j],b=SC[j+1]||38,q=C((tt-a)/(b-a)),d=j%2?-1:1,u=[7.3,31.4].reduce((m,x)=>tt>=x&&tt<x+.4?1-eo(p(tt,x,.4)):m,0);return{x:d*L(-20,20,io(q)),z:L(1.02,1.05,q)+.07*u}};
+ const lay=(j,x,y,tt)=>{const c=cam(j,tt);return`<g transform="translate(${x} ${y})"><g transform="translate(${c.x*.4} 0)"><g transform="translate(540 960) scale(1.03) translate(-540 -960)">${page(j)}</g></g><g transform="translate(${540+c.x} 960) scale(${c.z}) translate(-540 -960)">${scenes[j](tt)}</g>${x||y?`<rect x="0" y="0" width="1080" height="1920" fill="none" stroke="${K}" stroke-width="12"/>`:''}</g>`};
+ // scene changes shift in from the right, below, left and above in turn
+ const [dx,dy]=[[1,0],[0,1],[-1,0],[0,-1]][(i+3)%4],m=1-k;
+ S.innerHTML=`<filter id="b" filterUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1920"><feTurbulence type="fractalNoise" baseFrequency=".014" numOctaves="1" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="13" xChannelSelector="R" yChannelSelector="G"/></filter><rect width="1080" height="1920" fill="${BG[i]}"/><g filter="url(#b)">${k<1?lay(i-1,-1080*dx*k,-1920*dy*k,SC[i]-.01):''}${lay(i,1080*dx*m,1920*dy*m,t)}</g>`;
+ const c=CAP.find((l,n)=>t>=l[0][1]-.05&&t<(CAP[n+1]&&CAP[n+1][0][1]-l[l.length-1][2]<.3?CAP[n+1][0][1]-.05:l[l.length-1][2]+.25));
+ cap.innerHTML=c?`<span>${c.map(w=>`<i class="${t>=w[1]-.03&&t<w[2]+.04?'on':''}">${w[0]}</i>`).join(' ')}</span>`:''};
+// Cover: the key parts stay inside the central 1080x1440, which is what the profile grid shows
+window.cover=()=>{cap.innerHTML='';const big=(y,s,c,f)=>`<text x="540" y="${y}" text-anchor="middle" style="font-size:${s}px;fill:${f};stroke:${K};stroke-width:34px;stroke-linejoin:round;paint-order:stroke">${c}</text>`;
+ const rays=Array.from({length:16},(_,i)=>`<path d="M0 0L${1700*sin(i/8*PI)} ${1700*Math.cos(i/8*PI)}L${1700*sin((i+.5)/8*PI)} ${1700*Math.cos((i+.5)/8*PI)}Z" fill="#ffe36b"/>`).join('');
+ S.innerHTML=`<filter id="b" filterUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1920"><feTurbulence type="fractalNoise" baseFrequency=".014" numOctaves="1" seed="2"/><feDisplacementMap in="SourceGraphic" scale="13" xChannelSelector="R" yChannelSelector="G"/></filter><rect width="1080" height="1920" fill="#ffc400"/><g filter="url(#b)">${g(540,1050,1,6,rays)}`+
+ g(790,1130,2.75,10,phone()+[0,1,2].map(i=>re(-40,-69+i*48,80,34,['#ff8a80','#ffe27a','#a5e8b0'][i],8,4)).join(''))+
+ pa('M620 930L950 1370M950 930L620 1370','none',76)+pa('M620 930L950 1370M950 930L620 1370','none',50,'#e4312b')+
+ g(960,850,1,0,ci(0,0,78,'#e4312b',14)+tx(0,32,88,'99','#fff'))+g(315,2010,1.85,-3,man(1,{face:'shock',look:.6,lh:[-112,-505],rh:[112,-505],lb:-.45,rb:.45}))+
+ `</g>`+big(390,150,'1 ҚАҢТАРДА','#fff')+big(560,150,'ТЕЛЕФОНҒА','#fff')+big(745,190,'ҚАРАМА!','#ff3b30')+
+ g(770,1560,1,-4,`<rect x="-270" y="-75" width="540" height="150" rx="36" fill="${K}"/>`+tx(0,24,72,'5 қадам бар','#ffd21f'))};
+</script>

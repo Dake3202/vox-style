@@ -5,7 +5,7 @@ import subprocess
 import numpy as np
 
 A = pathlib.Path(__file__).resolve().parents[1] / 'audio'
-SR, FPS, DUR, AT = 48000, 24, 8.0, 1.75
+SR, FPS, DUR, AT = 48000, 24, 8.0, 1.85
 N = int(SR * DUR)
 rng = np.random.default_rng(4)
 
@@ -28,14 +28,12 @@ def put(dst, x, at, g=1.):
 def env(t, a, b, c, d): return np.interp(t, [a, b, c, d], [0, 1, 1, 0])
 
 
-# voice: about 3.5 semitones down, formants included, for a big animal; length is kept
-k = .82
-deep = f'asetrate=44100*{k},aresample={SR},atempo={1 / k:.5f}'
-v = load(str(A / 'wolf_01.mp3'), f'aresample=44100,{deep}')
-sub = load(str(A / 'wolf_01.mp3'), f'aresample=44100,asetrate=44100*.5,aresample={SR},atempo=2.0')
-n = min(len(v), len(sub)); v, sub = v[:n], sub[:n]
-v = v / np.abs(v).max() * .9 + band(sub, 50, 700) / np.abs(sub).max() * .28
-v = np.tanh(v * 1.25) / np.tanh(1.25)
+# voice: first line of the designed wolf voice, 1.5 semitones down, kept dry and close
+k = .917
+v = load(str(A / 'wolf_voice.mp3'), f'atrim=start=0:end=3.95,afade=t=out:st=3.85:d=0.1,aresample=44100,asetrate={round(44100 * k)},aresample={SR},atempo={1 / k:.5f}')
+low = band(v, 70, 260)
+v = v / np.abs(v).max() + low / np.abs(low).max() * .30
+v = np.tanh(v * 1.2) / np.tanh(1.2)
 
 # mouth: loudness opens the jaw, weighted to the vowel band, closed quickly on stops
 vb = band(v, 250, 2200); hop = SR // FPS
@@ -80,7 +78,7 @@ def exhale(d):
 
 fx = np.zeros(N)
 put(fx, growl(1.5), .25, .5); put(fx, growl(1.4), 6.45, .62); put(fx, hit(), .05, .5); put(fx, hit(), 6.5, .7)
-put(fx, exhale(.9), 1.0, .10); put(fx, exhale(.8), 4.15, .07)
+put(fx, exhale(.9), 1.0, .10); put(fx, exhale(.6), 6.0, .06)
 for b in (2.6, 3.9, 5.2, 6.5, 7.15):       # heartbeat of the hares
     for o, g in ((0, .30), (.17, .19)):
         q = np.arange(int(.25 * SR)) / SR; put(fx, np.sin(2 * np.pi * 52 * q) * np.exp(-q * 22), b + o, g)
@@ -95,8 +93,8 @@ def reverb(x, seed, d=1.6):
     L = 2 ** 20; return np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)[:N]
 
 
-dry = voice * .85 + bed * duck + fx * .8
-wet = voice * .16 + fx * .2 + strings * .03
+dry = voice * .95 + bed * duck + fx * .8
+wet = fx * .10 + strings * .03       # no reverb on the voice
 mix = np.stack([dry + reverb(wet, 1), dry + reverb(wet, 2)], 1)
 mix *= np.interp(t, [0, .15, 7.7, 8], [0, 1, 1, 0])[:, None]
 mix = np.tanh(mix / np.abs(mix).max() * 1.3) * .86

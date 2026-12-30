@@ -83,7 +83,7 @@ def frame(job):
     rgb = rgb + wrap * edge * .55
     img = rgb * al + img * (1 - al)
     b = (puffs(t, p) * (.45 + 1.1 * fog[2]))[..., None]
-    b = np.clip(b * 1.15, 0, .66)
+    b = np.clip(b * .80, 0, .5)
     img = img * (1 - b) + pale * .85 * b
     f3 = (np.clip((fog[2] - .38) * 1.8, 0, 1) * np.clip(grad * 2.0 - 1.15, 0, 1))[..., None]
     img = img * (1 - f3 * .42) + teal * 1.3 * f3 * .42

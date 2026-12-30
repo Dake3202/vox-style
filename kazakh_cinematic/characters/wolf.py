@@ -7,8 +7,8 @@ from . import sdf
 from .fur import groom, unit
 
 HINGE = np.array([0, -.12, -.24])
-EYE = np.array([.208, -.440, .118])
-EYE_R = .088
+EYE = np.array([.196, -.448, .118])
+EYE_R = .078
 
 
 def smooth(x, a, b):
@@ -19,12 +19,12 @@ def smooth(x, a, b):
 def head_fn(p):
     q = p.copy()
     q[..., 0] = np.abs(q[..., 0])
-    d = sdf.ellipsoid(q, (0, .05, .13), (.45, .55, .37))
-    d = sdf.union(d, sdf.ellipsoid(q, (.29, -.05, -.10), (.26, .36, .28)), .15)
+    d = sdf.ellipsoid(q, (0, .05, .13), (.42, .55, .35))
+    d = sdf.union(d, sdf.ellipsoid(q, (.25, -.03, -.10), (.245, .36, .27)), .15)
     d = sdf.union(d, sdf.capsule(q, (0, -.35, -.05), (0, -1.10, -.165), .225, .135, (1.0, 1, .9)), .14)
     d = sdf.union(d, sdf.ellipsoid(q, (.082, -1.06, -.21), (.095, .17, .08)), .06)   # whisker pads
-    d = sdf.union(d, sdf.capsule(q, (.10, -.60, .150), (.33, -.42, .262), .058, .062), .07)  # brow, angry slant
-    d = sdf.carve(d, sdf.ellipsoid(q, EYE + [0, -.035, 0], (.108, .10, .060)), .04)
+    d = sdf.union(d, sdf.capsule(q, (.09, -.58, .165), (.30, -.42, .238), .050, .055), .10)  # brow, angry slant
+    d = sdf.carve(d, sdf.ellipsoid(q, EYE + [0, -.035, 0], (.092, .085, .052)), .04)
     # flat roof of the mouth
     roof = -(q[..., 2] + .262 - .02 * np.cos(q[..., 1] * 5))
     d = np.where(q[..., 1] < -.15, sdf.carve(d, -roof, .03), d)
@@ -61,7 +61,7 @@ def ear_matrix(side, tw=0., back=0.):
     Rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
     Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
     Rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
-    return Ry @ Rx @ Rz, np.array([side * .315, .02, .43])
+    return Ry @ Rx @ Rz, np.array([side * .285, .04, .40])
 
 
 # ---------- coat colours, linear RGB ----------
@@ -80,7 +80,7 @@ def coat(root, part):
     elif part == 'neck':
         w = .22 * smooth(-z, .35, .8) * (1 - smooth(x, .15, .55))
     else:
-        side = smooth(x, .10, .22) * smooth(-z, -.06, .10)            # cheeks and muzzle sides
+        side = smooth(x, .09, .20) * smooth(-z, -.06, .10)            # cheeks and muzzle sides
         brow = np.exp(-(((x - .20) / .07) ** 2 + ((z - .30) / .035) ** 2)) * (y < -.2) * .55
         w = np.maximum(side * .85, brow)
     w = w[:, None]
@@ -174,10 +174,10 @@ def build(quality=1.0, seed=7):
     rng = np.random.default_rng(seed)
     out = {}
     spec = {
-        'head': (head_fn, (-.7, -1.42, -.5), (.7, .75, .7), .018, 95000),
-        'jaw': (jaw_fn, (-.35, -1.2, -.6), (.35, .15, -.15), .012, 16000),
-        'neck': (neck_fn, (-1.7, -.5, -2.0), (1.7, 1.5, .6), .05, 120000),
-        'ear': (ear_fn, (-.26, -.2, -.1), (.26, .2, .6), .011, 14000),
+        'head': (head_fn, (-.7, -1.42, -.5), (.7, .75, .7), .018, 130000),
+        'jaw': (jaw_fn, (-.35, -1.2, -.6), (.35, .15, -.15), .012, 20000),
+        'neck': (neck_fn, (-1.7, -.5, -2.0), (1.7, 1.5, .6), .05, 140000),
+        'ear': (ear_fn, (-.26, -.2, -.1), (.26, .2, .6), .011, 18000),
     }
     for name, (fn, lo, hi, st, n) in spec.items():
         v, f = sdf.mesh(fn, lo, hi, st)

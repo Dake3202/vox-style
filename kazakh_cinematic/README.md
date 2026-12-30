@@ -23,7 +23,7 @@ PYTHON=.venv/bin/python ./build.sh
 - `scripts/render_shot.py`: Blender риг, жарық, рендер
 - `scripts/composite.py`: композит, тұман, color grading
 - `scripts/analyze.py`: үлгі видеоны талдау
-- `audio/`: `wolf_01.mp3` дауысы (ElevenLabs, eleven_v4, Koke)
+- `audio/`: `wolf_voice.mp3` қасқырдың дауысы (ElevenLabs Voice Design, eleven_ttv_v4), фильмдегі барлық сөзімен
 - `assets/`, `animations/`: кейінгі сахналарға арналған
 
 Музыка мен эффектілер толық синтезделген.

@@ -31,7 +31,7 @@ def pose(t):
     return dict(
         yaw=-.10 + .06 * lean + .10 * look, pitch=-.06 - .10 * lean + .02 * br + .035 * m, roll=.10 * tilt - .03 * look,
         y=.38 * (1 - lean), z=.10 * (1 - lean) + .012 * br, breath=br,
-        jaw=.05 + .31 * m + .13 * snarl,
+        jaw=-.045 + .40 * m + .20 * snarl,
         lid=np.clip(.10 + .22 * tilt + max(blink(t, 1.55), blink(t, 4.85)), 0, 1),
         gaze_x=.30 * look, gaze_z=-.20,
         ear_l=(.35 * blink(t, 3.0, .22), .15 * snarl), ear_r=(-.3 * blink(t, 5.2, .22), .15 * snarl),

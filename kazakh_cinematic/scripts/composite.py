@@ -1,9 +1,9 @@
 """Composite character frames over the forest, add mist, breath, bloom, grade and grain; write graded PNG frames.
 
-python scripts/composite.py CHAR_DIR OUT_DIR [--frames 0,24]
+python scripts/composite.py CHAR_DIR OUT_DIR [--shot shot01] [--frames 0,24]
 """
 import argparse
-import json
+import importlib
 import pathlib
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -14,7 +14,10 @@ from scipy.ndimage import affine_transform, gaussian_filter
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from environments import night  # noqa: E402
-from scenes import shot01 as shot  # noqa: E402
+
+ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('dst'); ap.add_argument('--shot', default='shot01'); ap.add_argument('--frames')
+a = ap.parse_args()
+shot = importlib.import_module(f'scenes.{a.shot}')
 
 w, h = shot.SIZE
 BG = None
@@ -58,7 +61,7 @@ def frame(job):
     global BG
     n, src, dst = job
     if BG is None:
-        BG = night.build(w, h)
+        BG = night.build(w, h, **getattr(shot, 'BACKDROP', {}))
     t = n / shot.FPS
     p = shot.pose(t)
     c = p['cam']
@@ -88,9 +91,12 @@ def frame(job):
     edge = np.clip(gaussian_filter(1 - al[..., 0], 9), 0, 1)[..., None] * al
     rgb = rgb + wrap * edge * .55
     img = rgb * al + img * (1 - al)
-    b = (puffs(t, p) * (.45 + 1.1 * fog[2]))[..., None]
-    b = np.clip(b * .80, 0, .5)
-    img = img * (1 - b) + pale * .85 * b
+    if hasattr(shot, 'mouth_px'):
+        b = (puffs(t, p) * (.45 + 1.1 * fog[2]))[..., None]
+        b = np.clip(b * .80, 0, .5)
+        img = img * (1 - b) + pale * .85 * b
+    if hasattr(shot, 'shade'):
+        img = img * shot.shade(t, w, h)[..., None]
     f3 = (np.clip((fog[2] - .38) * 1.8, 0, 1) * np.clip(grad * 2.0 - 1.15, 0, 1))[..., None]
     img = img * (1 - f3 * .42) + teal * 1.3 * f3 * .42
     bloom = np.stack([gaussian_filter(np.maximum(img[..., k] - .42, 0), 14) for k in range(3)], -1)
@@ -101,7 +107,7 @@ def frame(job):
     img = img * (1 + .10 * sh * np.array([-1, .1, .5])) + np.array([.0006, .0024, .0030]) * sh
     yy, xx = np.mgrid[0:h, 0:w]
     vig = 1 - .48 * np.clip(np.hypot((xx - w / 2) / (w * .62), (yy - h / 2) / (h * .66)) - .35, 0, 1) ** 1.5
-    img = img * vig[..., None] * shot.ease(t, -.3, .5)
+    img = img * vig[..., None] * (shot.ease(t, -.3, .5) if getattr(shot, 'FADE_IN', False) else 1)
     out = to_srgb(np.clip(img / (1 + img * .10), 0, 1))
     g = np.random.default_rng(n).normal(0, 1, (h, w)); g = gaussian_filter(g, .7)
     out = out + g[..., None] * .011
@@ -110,7 +116,6 @@ def frame(job):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('dst'); ap.add_argument('--frames'); a = ap.parse_args()
     src, dst = pathlib.Path(a.src), pathlib.Path(a.dst); dst.mkdir(parents=True, exist_ok=True)
     ns = [int(x) for x in a.frames.split(',')] if a.frames else sorted(int(p.stem) for p in src.glob('*.png'))
     with ProcessPoolExecutor(4) as ex:

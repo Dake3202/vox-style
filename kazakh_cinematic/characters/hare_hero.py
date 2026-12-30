@@ -1,0 +1,99 @@
+"""Hero hare bust for dialogue shots. Faces -Y, +X is screen right, Z up. Head about 0.45 wide.
+
+`look` presets keep each character identical in every shot.
+"""
+import numpy as np
+from . import sdf
+from .fur import groom
+from .hare import ear_fn
+from .wolf import smooth
+
+HINGE = np.array([0, -.03, -.095])
+EYE = np.array([.126, -.132, .088])
+EYE_R = .058
+
+RUST, DARK, PALE = np.array([.225, .098, .043]), np.array([.05, .022, .012]), np.array([.46, .32, .20])
+LOOKS = {
+    'young': dict(coat=RUST * 1.05, pale=PALE, star=True, iris=((.62, .115, .040), (.24, .030, .012)), lid=(.19, .088, .040)),
+    'elder': dict(coat=np.array([.150, .088, .056]), pale=np.array([.36, .29, .22]), star=False, iris=((.50, .130, .045), (.19, .038, .014)), lid=(.130, .076, .048)),
+}
+
+
+def mirror(p):
+    q = p.copy(); q[..., 0] = np.abs(q[..., 0]); return q
+
+
+def head_fn(p):
+    q = mirror(p)
+    d = sdf.ellipsoid(q, (0, .02, .09), (.200, .235, .195))
+    d = sdf.union(d, sdf.capsule(q, (0, -.13, .015), (0, -.345, -.050), .148, .088, (1, 1, .95)), .10)
+    d = sdf.union(d, sdf.ellipsoid(q, (.105, -.09, -.055), (.085, .13, .10)), .08)
+    d = sdf.union(d, sdf.ellipsoid(q, (.040, -.375, -.078), (.052, .066, .046)), .03)
+    d = sdf.union(d, sdf.capsule(q, (.085, -.195, .160), (.165, -.10, .178), .030, .032), .06)
+    d = sdf.carve(d, sdf.ellipsoid(q, EYE + [.012, -.03, 0], (.066, .060, .052)), .03)
+    roof = q[..., 2] + .122
+    return np.where(q[..., 1] < -.10, sdf.carve(d, roof, .015), d)
+
+
+def jaw_fn(p):
+    d = sdf.capsule(p, (0, -.05, -.150), (0, -.335, -.148), .082, .040, (1.1, 1, .85))
+    return sdf.carve(d, sdf.capsule(p, (0, -.08, -.105), (0, -.33, -.112), .058, .026), .012)
+
+
+def body_fn(p):
+    q = mirror(p)
+    d = sdf.capsule(q, (0, .06, -.02), (0, .14, -.62), .165, .235)
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .20, -.98), (.36, .40, .50)), .18)
+    return sdf.union(d, sdf.capsule(q, (.17, -.02, -.78), (.20, -.10, -1.5), .13, .09), .10)
+
+
+def eye_dist(p):
+    return np.linalg.norm(p - np.stack([np.sign(p[:, 0]) * EYE[0], 0 * p[:, 1] + EYE[1], 0 * p[:, 2] + EYE[2]], 1), axis=1)
+
+
+def build(look, quality=1., seed=21):
+    L = LOOKS[look]
+    coat, pale = L['coat'], L['pale']
+    rng = np.random.default_rng(seed)
+    out = {}
+
+    def colour(r, w):
+        streak = rng.random((len(r), 1)) < .22
+        w = np.clip(w, 0, 1)[:, None]
+        return np.where(streak, DARK, coat * .75) * (1 - w) + pale * .7 * w, coat * 1.5 * (1 - w) + pale * w
+
+    v, f = sdf.mesh(head_fn, (-.32, -.50, -.22), (.32, .32, .34), .009)
+    P, r = groom(v, f, int(70000 * quality),
+                 lambda p: np.stack([p[:, 0] * 1.6, 1 + 0 * p[:, 0], .25 - 1.2 * smooth(p[:, 1], -.15, .1) * smooth(-p[:, 2], -.05, .1)], 1),
+                 lambda p: (.016 + .038 * smooth(p[:, 1], -.30, -.05) + .045 * smooth(np.abs(p[:, 0]), .13, .19) * smooth(-p[:, 2], -.03, .06))
+                 * (.12 + .88 * smooth(eye_dist(p), .060, .100)) * smooth(np.linalg.norm(p - [0, -.435, -.040], axis=1), .022, .05)
+                 * np.where((p[:, 2] < -.117) & (p[:, 1] < -.12), .06, 1) + .001,
+                 lambda p: np.full(len(p), .20), rng, clump=40, density=lambda c: (eye_dist(c) > .054) * (1 + 1. * (c[:, 1] < -.1)))
+    ed = eye_dist(r)
+    w = np.exp(-((ed - .082) / .016) ** 2) * .85
+    w = np.maximum(w, smooth(-r[:, 2], .015, .07) * smooth(-r[:, 1], .02, .2))
+    w = np.maximum(w, .9 * smooth(-r[:, 1], .33, .40) * smooth(-r[:, 2], .0, .05))
+    if L['star']:
+        w = np.maximum(w, 1.1 * (np.abs(r[:, 0]) / .028 + np.abs(r[:, 2] - .185) / .062 < 1) * (r[:, 1] < 0))
+    b, t = colour(r, w)
+    bridge = (smooth(-r[:, 1], .16, .28) * (1 - smooth(np.abs(r[:, 0]), .03, .08)) * smooth(r[:, 2], -.02, .03) * .45)[:, None]
+    out['head'] = dict(v=v, f=f, P=P, base=b * (1 - bridge), tip=t * (1 - bridge))
+    v, f = sdf.mesh(jaw_fn, (-.16, -.42, -.27), (.16, .08, -.06), .007)
+    P, r = groom(v, f, int(12000 * quality), lambda p: np.stack([p[:, 0], .9 + 0 * p[:, 0], -.5 + 0 * p[:, 0]], 1),
+                 lambda p: (.014 + .035 * smooth(p[:, 1], -.34, -.1)) * smooth(-p[:, 2], .118, .140) + .001, lambda p: np.full(len(p), .2), rng, clump=30)
+    b, t = colour(r, np.full(len(r), .95))
+    out['jaw'] = dict(v=v, f=f, P=P, base=b, tip=t)
+    v, f = sdf.mesh(body_fn, (-.62, -.45, -1.7), (.62, .75, .22), .026)
+    P, r = groom(v, f, int(90000 * quality), lambda p: np.stack([p[:, 0] * .7, .05 + 0 * p[:, 0], -1 + 0 * p[:, 0]], 1),
+                 lambda p: .075 + .075 * smooth(-p[:, 2], .1, .5), lambda p: np.full(len(p), .30), rng, clump=45, frizz=.10,
+                 density=lambda c: (c[:, 1] < .5) * 1.)
+    b, t = colour(r, .85 * smooth(-r[:, 1], -.02, .10) * (1 - smooth(np.abs(r[:, 0]), .05, .15)))
+    out['body'] = dict(v=v, f=f, P=P, base=b, tip=t)
+    v, f = sdf.mesh(ear_fn, (-.2, -.14, -.08), (.2, .14, .78), .010)
+    P, r = groom(v, f, int(20000 * quality), lambda p: np.stack([p[:, 0], 0 * p[:, 0], 1 + 0 * p[:, 0]], 1),
+                 lambda p: np.where((p[:, 1] > -.034) & (np.abs(p[:, 0]) < .085), .010, .034), lambda p: np.full(len(p), .18), rng, clump=25, droop=0)
+    k = np.maximum(smooth(r[:, 2], .50, .68), .55 * smooth(np.abs(r[:, 0]), .095, .120))[:, None]
+    inner = ((r[:, 1] > -.034) & (np.abs(r[:, 0]) < .085))[:, None]
+    b = np.where(inner, [.34, .120, .100], coat * .8) * (1 - k) + DARK * .4 * k
+    out['ear'] = dict(v=v, f=f, P=P, base=b, tip=b * 1.5)
+    return out

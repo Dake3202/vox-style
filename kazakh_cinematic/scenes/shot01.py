@@ -7,6 +7,7 @@ import pathlib
 import numpy as np
 
 FPS, DUR, SIZE = 24, 8.0, (960, 720)
+FADE_IN = True
 _env = pathlib.Path(__file__).parents[1] / 'audio' / 'shot01_mouth.json'
 MOUTH = json.loads(_env.read_text()) if _env.exists() else [0] * 999
 
@@ -44,3 +45,24 @@ def mouth_px(p):
     """Approximate mouth position on screen, for breath effects."""
     w, h = SIZE
     return w * (.5 + .45 * p['yaw']), h * (.70 - .10 * p['z'] - .35 * p['pitch'])
+
+
+def stage(quality):
+    """Build cast, lights and camera; returns apply(pose)."""
+    from rigs import hare_back, kit, wolf_rig
+    cast = [wolf_rig.make(quality), hare_back.make(quality)]
+    kit.lamp('moon_rim', 'AREA', 3000, (1, .58, .26), (3.0, 1.9, 2.0), (0, 0, 0), 1.2)
+    kit.lamp('moon_top', 'AREA', 900, (1, .66, .36), (-.9, 3.2, 3.2), (0, 0, .2), 1.2)
+    kit.lamp('teal_fill', 'AREA', 170, (.45, .72, .80), (-3.2, -4.0, 1.6), (0, -.4, 0), 3.5)
+    kit.lamp('low_fog', 'AREA', 26, (.25, .60, .62), (0, -2.5, -3.0), (0, -.5, -.3), 3)
+    kit.lamp('face_key', 'AREA', 62, (.95, .82, .70), (1.8, -4.4, 1.7), (0, -.6, 0), 1.6)
+    kit.world((.03, .09, .11), .35)
+    cam = kit.camera(62, 2.0)
+
+    def apply(p):
+        for c in cast:
+            c(p)
+        c = p['cam']
+        kit.aim(cam, (.05 * c, -4.95 + .50 * c, -.42 + .08 * c), (0, 0, -.13), (0, -.55 + p['y'], 0))
+
+    return apply

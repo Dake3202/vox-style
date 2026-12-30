@@ -1,0 +1,113 @@
+"""Composite character frames over the forest, add mist, breath, bloom, grade and grain; write graded PNG frames.
+
+python scripts/composite.py CHAR_DIR OUT_DIR [--frames 0,24]
+"""
+import argparse
+import json
+import pathlib
+import sys
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from PIL import Image
+from scipy.ndimage import affine_transform, gaussian_filter
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from environments import night  # noqa: E402
+from scenes import shot01 as shot  # noqa: E402
+
+w, h = shot.SIZE
+BG = None
+
+
+def to_lin(c): return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+def to_srgb(c): return np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
+
+
+def view(layer, z, dx, dy):
+    """Crop the frame out of an overscanned layer with sub-pixel pan/zoom."""
+    H, W = layer.shape[:2]
+    off = [(H - h / z) / 2 + dy, (W - w / z) / 2 + dx]
+    if layer.ndim == 2:
+        return affine_transform(layer, [1 / z, 1 / z], off, (h, w), order=1, mode='nearest')
+    return np.stack([affine_transform(layer[..., k], [1 / z, 1 / z], off, (h, w), order=1, mode='nearest') for k in range(layer.shape[2])], -1)
+
+
+def over(bg, fg): return fg[..., :3] + bg * (1 - fg[..., 3:])
+
+
+def puffs(t, p):
+    """Breath: soft puffs leave the mouth while the wolf speaks or exhales."""
+    out = np.zeros((h, w), 'f')
+    yy, xx = np.mgrid[0:h, 0:w].astype('f')
+    mx, my = shot.mouth_px(p)
+    rng = np.random.default_rng(2)
+    for i in range(int(shot.DUR * 6)):
+        t0, side, sp, r0 = i / 6 + rng.uniform(0, .1), rng.choice([-1, 1]), rng.uniform(.6, 1.2), rng.uniform(.7, 1.2)
+        a = t - t0
+        k = shot.MOUTH[min(int(t0 * shot.FPS), len(shot.MOUTH) - 1)]
+        if not 0 < a < 1.7 or k < .12:
+            continue
+        r = h * (.030 + .075 * a) * r0
+        cx, cy = mx + side * h * (.05 + .15 * a * sp), my + h * (.02 + .02 * a - .06 * a * a)
+        out += np.exp(-(((xx - cx) ** 2 + ((yy - cy) * 1.25) ** 2) / (r * r))) * k * np.clip(a * 6, 0, 1) * (1 - a / 1.7) ** 1.4
+    return out
+
+
+def frame(job):
+    global BG
+    n, src, dst = job
+    if BG is None:
+        BG = night.build(w, h)
+    t = n / shot.FPS
+    p = shot.pose(t)
+    c = p['cam']
+    img = view(BG['sky'], 1 + .015 * c, 0, 0)
+    img = over(img, view(BG['clouds'], 1 + .02 * c, 14 * t / 8 * 3, 0))
+    fog = [view(BG['mist'][i], 1, (-1) ** i * (18 + 16 * i) * t - w * .3, 0) for i in range(3)]
+    grad = np.linspace(0, 1, h, dtype='f')[:, None]
+    teal, pale = night.lin('#2B5A5E'), night.lin('#6D8E8C')
+    f1 = (np.clip((fog[0] - .30) * 1.9, 0, 1) * np.clip(grad * 1.7 - .45, 0, 1))[..., None]
+    img = over(img, view(BG['far'], 1 + .05 * c, 0, 0))
+    img = img * (1 - f1 * .75) + teal * f1 * .75
+    img = over(img, view(BG['near'], 1 + .09 * c, 0, 0))
+    f2 = (np.clip((fog[1] - .35) * 1.9, 0, 1) * np.clip(grad * 1.6 - .6, 0, 1))[..., None]
+    img = img * (1 - f2 * .55) + teal * 1.2 * f2 * .55
+    ch = np.asarray(Image.open(src).convert('RGBA'), 'f') / 255
+    if ch.shape[:2] != (h, w):
+        ch = np.asarray(Image.open(src).convert('RGBA').resize((w, h), Image.LANCZOS), 'f') / 255
+    al = ch[..., 3:]
+    rgb = to_lin(ch[..., :3])
+    wrap = np.stack([gaussian_filter(img[..., k], 14) for k in range(3)], -1)   # backlight bleeding over the fur edge
+    edge = np.clip(gaussian_filter(1 - al[..., 0], 9), 0, 1)[..., None] * al
+    rgb = rgb + wrap * edge * .55
+    img = rgb * al + img * (1 - al)
+    b = (puffs(t, p) * (.45 + 1.1 * fog[2]))[..., None]
+    b = np.clip(b * 1.15, 0, .66)
+    img = img * (1 - b) + pale * .85 * b
+    f3 = (np.clip((fog[2] - .38) * 1.8, 0, 1) * np.clip(grad * 2.0 - 1.15, 0, 1))[..., None]
+    img = img * (1 - f3 * .42) + teal * 1.3 * f3 * .42
+    bloom = np.stack([gaussian_filter(np.maximum(img[..., k] - .42, 0), 14) for k in range(3)], -1)
+    img = img + bloom * .40
+    # grade: teal shadows, amber highlights, crushed corners
+    L = img @ np.array([.2126, .7152, .0722])
+    sh = np.exp(-L * 14)[..., None]
+    img = img * (1 + .10 * sh * np.array([-1, .1, .5])) + np.array([.0006, .0024, .0030]) * sh
+    yy, xx = np.mgrid[0:h, 0:w]
+    vig = 1 - .48 * np.clip(np.hypot((xx - w / 2) / (w * .62), (yy - h / 2) / (h * .66)) - .35, 0, 1) ** 1.5
+    img = img * vig[..., None] * shot.ease(t, -.3, .5)
+    out = to_srgb(np.clip(img / (1 + img * .10), 0, 1))
+    g = np.random.default_rng(n).normal(0, 1, (h, w)); g = gaussian_filter(g, .7)
+    out = out + g[..., None] * .011
+    Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype('u1')).save(dst)
+    return n
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('dst'); ap.add_argument('--frames'); a = ap.parse_args()
+    src, dst = pathlib.Path(a.src), pathlib.Path(a.dst); dst.mkdir(parents=True, exist_ok=True)
+    ns = [int(x) for x in a.frames.split(',')] if a.frames else sorted(int(p.stem) for p in src.glob('*.png'))
+    with ProcessPoolExecutor(4) as ex:
+        for _ in ex.map(frame, [(n, src / f'{n:04}.png', dst / f'{n:04}.png') for n in ns]):
+            pass
+    print('composited', len(ns))

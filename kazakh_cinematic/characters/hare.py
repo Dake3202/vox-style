@@ -1,0 +1,46 @@
+"""Hare head and shoulders for foreground, facing +Y (towards the wolf)."""
+import numpy as np
+from . import sdf
+from .fur import groom
+from .wolf import smooth
+
+
+def body_fn(p):
+    q = p.copy()
+    q[..., 0] = np.abs(q[..., 0])
+    d = sdf.ellipsoid(q, (0, 0, 0), (.20, .27, .21))
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .22, -.05), (.125, .16, .125)), .09)
+    d = sdf.union(d, sdf.ellipsoid(q, (.11, .15, -.09), (.08, .1, .08)), .06)
+    d = sdf.union(d, sdf.ellipsoid(q, (.185, .10, .06), (.05, .07, .055)), .04)
+    return sdf.union(d, sdf.capsule(q, (0, -.12, -.18), (0, -.25, -.75), .17, .34), .15)
+
+
+def ear_fn(p):
+    z = np.clip(p[..., 2] / .74, 0, 1)
+    w = .135 * np.maximum(np.sin(np.pi * np.clip(z * .86 + .14, 0, 1)), 0) ** .7 + .012
+    d = (np.linalg.norm(np.stack([p[..., 0] / w, p[..., 1] / (w * .5)], -1), axis=-1) - 1) * w * .5
+    d = np.maximum(d, np.maximum(-p[..., 2] - .05, p[..., 2] - .73))
+    q = np.stack([p[..., 0] / (w * .8), (p[..., 1] - w * .35) / (w * .5)], -1)
+    return sdf.carve(d, (np.linalg.norm(q, axis=-1) - 1) * w * .4, .01)
+
+
+def build(quality=1.0, seed=3):
+    rng = np.random.default_rng(seed)
+    n = lambda k: int(k * quality)
+    v, f = sdf.mesh(body_fn, (-.65, -.7, -1.2), (.65, .5, .3), .022)
+    P, r = groom(v, f, n(42000), lambda p: np.stack([p[:, 0] * .6, -1 + 0 * p[:, 0], -.9 * smooth(-p[:, 2], -.1, .25)], 1),
+                 lambda p: .045 + .10 * smooth(-p[:, 1], -.12, .2), lambda p: np.full(len(p), .22), rng, clump=40,
+                 density=lambda c: (np.linalg.norm(c - np.stack([np.sign(c[:, 0]) * .205, 0 * c[:, 1] + .115, 0 * c[:, 2] + .062], 1), axis=1) > .058) * 1.)
+    belly = smooth(-r[:, 2], .02, .2)[:, None] * smooth(r[:, 1], -.1, .1)[:, None]
+    rust, dark, pale = np.array([.27, .095, .032]), np.array([.05, .022, .012]), np.array([.42, .27, .16])
+    streak = (rng.random((len(r), 1)) < .25)
+    base = np.where(streak, dark, rust * .75) * (1 - belly) + pale * .7 * belly
+    out = {'body': dict(v=v, f=f, P=P, base=base, tip=rust * 1.5 * (1 - belly) + pale * belly)}
+    v, f = sdf.mesh(ear_fn, (-.2, -.14, -.08), (.2, .14, .78), .010)
+    P, r = groom(v, f, n(16000), lambda p: np.stack([p[:, 0], 0 * p[:, 0], 1 + 0 * p[:, 0]], 1),
+                 lambda p: np.where((p[:, 1] > 0) & (np.abs(p[:, 0]) < .07), .012, .032), lambda p: np.full(len(p), .18), rng, clump=25, droop=0)
+    t = smooth(r[:, 2], .52, .70)[:, None]
+    inner = ((r[:, 1] > .0) & (np.abs(r[:, 0]) < .075))[:, None]
+    base = np.where(inner, [.36, .13, .10], rust * .8) * (1 - t) + dark * .4 * t
+    out['ear'] = dict(v=v, f=f, P=P, base=base, tip=base * 1.5)
+    return out

@@ -1,0 +1,69 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Osw;src:url(../fonts/Oswald.ttf);font-weight:200 700}@font-face{font-family:Int;src:url(../fonts/Inter.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#18161a;color:#18161a}
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden;background-size:cover}.a{position:absolute;white-space:nowrap}
+.o{font:700 100px/1.14 Osw;text-transform:uppercase}.c{left:0;right:0;text-align:center}
+.k{background:#18161a;color:#fff;padding:4px 34px 12px;display:inline-block}.y{background:#ffd60a;color:#18161a;padding:4px 34px 12px;display:inline-block}.r{background:#d7263d;color:#fff;padding:4px 34px 12px;display:inline-block}.w{color:#fff}
+.f{inset:0;width:100%;height:100%;object-fit:cover}.i{font:700 44px/1.35 Int}
+.slip{width:640px;padding:22px 34px;background:#fdfbf5;font:700 54px Int;box-shadow:0 6px 0 #0003}
+.pr{border:18px solid #fdfbf5;box-shadow:0 8px 0 #0003}
+svg.a{overflow:visible}
+</style><div id="st"></div><script>
+// Music is 100 bpm with beats at .522 + .6n; every cut and most entrances sit on a beat.
+const B=n=>.522+.6*n,END=39.6,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),L=(a,b,k)=>a+(b-a)*k,E=x=>1-(1-cl(x))**4,IO=x=>{x=cl(x);return x*x*(3-2*x)};
+const S=[],st=document.getElementById('st');
+// e(time, kind, style, html, rotation, class, motion): one paper piece; kind: pop, up, l, r, 0
+const e=(t,k,css,h,r=0,c='',m='')=>`<div class="a ${c}" data-t="${t}" data-k="${k}" data-r="${r}" data-m="${m}" style="${css}">${h}</div>`;
+const img=(t,k,css,src,r=0,m='')=>`<img class="a" data-t="${t}" data-k="${k}" data-r="${r}" data-m="${m}" style="${css}" src="${src}">`;
+const clock=(t,x,sub)=>e(t,'pop','left:70px;top:210px;font-size:190px',`<span class="k" style="color:#ffd60a">${x}</span>`,-3,'o')+e(t+.3,'l','left:80px;top:452px;font-size:58px',`<span class="y" style="outline:6px solid #18161a">${sub}</span>`,-3,'o');
+const T=[['00:01',0],['00:05',.21],['00:30',.45],['01:00',.7],['03:00',1]];
+const line=(t0,n,w)=>{const c=w?'#fff':'#18161a';return`<svg class="a" data-t="${t0}" data-k="0" style="left:0;top:1560px" width="1080" height="110"><path d="M90 30H990" stroke="${c}" stroke-width="8"/>${T.map((q,i)=>`<path d="M${90+900*q[1]} 14v32" stroke="${c}" stroke-width="8"/><text x="${90+900*q[1]}" y="88" text-anchor="${i==4?'end':i?'middle':'start'}" style="font:700 36px Int;fill:${c};opacity:${i==n?1:.55}">${q[0]}</text>`).join('')}<circle class="mk" data-a="${90+900*T[Math.max(0,n-1)][1]}" data-b="${90+900*T[n][1]}" cy="30" r="20" fill="${w==2?'#ffd60a':'#d7263d'}" stroke="${c}" stroke-width="7"/></svg>`};
+const sc=(a,bg,h,fn)=>{const d=document.createElement('div');d.className='s';d.style.backgroundImage=bg?`url(gen/${bg}.jpg)`:'none';d.innerHTML=h;st.appendChild(d);S.push({a,d,fn,els:[...d.querySelectorAll('[data-t]')]})};
+const num=(a,bg,n,col)=>sc(a,bg,e(a,'pop','top:330px;font-size:1000px;color:'+col,n,-4,'o c'));
+num(0,'yellow','3','#18161a');num(B(1),'red','2','#fff');num(B(2),'blue','1','#ffd60a');
+sc(B(3),'',`<img class="a f" src="img/fire.jpg"><div class="a" style="inset:0;background:linear-gradient(#0009,#0002 45%,#000a)"></div>`+
+ e(B(3),'pop','top:300px;font-size:330px','<span class="y">00:00</span>',-3,'o c')+e(B(5),'l','top:960px;font-size:170px','<span class="k">Жаңа жыл</span>',2,'o c')+e(B(6),'r','top:1200px;font-size:128px','<span class="r">құтты болсын!</span>',-2,'o c')+
+ Array.from({length:26},(_,i)=>`<div class="a cf" style="width:34px;height:22px;background:${['#ffd60a','#d7263d','#fff','#5b9fc4'][i%4]}"></div>`).join(''),
+ (s,t)=>s.d.querySelectorAll('.cf').forEach((c,i)=>{const x=(i*173)%1080,v=330+(i*67)%260,u=t-B(3);c.style.transform=`translate(${x+30*Math.sin(u*4+i)}px,${-60+u*v-(i*97)%500}px) rotate(${u*220+i*40}deg)`}));
+sc(B(9),'yellow',e(B(9)+.1,'pop','top:290px;font-size:150px','Ал содан',-2,'o c')+e(B(10),'pop','top:475px;font-size:210px','<span class="k">кейін</span>',2,'o c')+e(B(11),'pop','top:770px;font-size:150px','не болады?',-2,'o c')+img(B(11),'up','left:300px;top:1010px;height:1150px','gen/birdA.png',3,'look'));
+sc(B(13),'paper',clock(B(13)+.1,'00:01','1 минуттан кейін')+img(B(14),'up','left:90px;top:610px;width:900px','gen/hug.png',2,'sq')+e(B(15),'l','top:1265px;font-size:104px','<span class="k">Бәрі</span>',-2,'o c')+e(B(16),'r','top:1400px;font-size:94px','<span class="r">құшақтасып жатыр</span>',1.5,'o c')+line(B(13),0));
+sc(B(19),'red',clock(B(19)+.1,'00:05','5 минуттан кейін')+Array.from({length:9},(_,i)=>e(B(20)+i*.3,i%2?'r':'l',`left:${70+(i*83)%300}px;top:${600+i*58}px`,'Жаңа жылыңмен!!!',[-4,3,-2,5,-5,2,-3,4,-1][i],'slip')).join('')+
+ e(B(20),'pop','right:60px;top:560px;font-size:210px','<span class="y ct">1</span>',5,'o')+e(B(21),'l','top:1215px;font-size:110px','<span class="k">хабарлама келді</span>',-2,'o c')+e(B(24),'pop','top:1385px;font-size:118px','<span class="y">Бәрі бірдей!</span>',2,'o c')+line(B(19),1,2),
+ (s,t)=>s.d.querySelector('.ct').textContent=Math.round(L(1,100,E((t-B(20))/2.4))));
+sc(B(27),'yellow',clock(B(27)+.1,'00:30','Жарты сағаттан кейін')+img(B(28),'up','left:330px;top:640px;width:800px','gen/hamster.png',2,'chew')+img(B(29),'l','left:-90px;top:960px;width:560px','gen/salad.png',-6)+
+ e(B(29),'pop','left:70px;top:680px;font-size:150px','Диета?',-6,'o')+`<svg class="a" data-t="${B(30)}" data-k="0" style="left:50px;top:700px" width="480" height="180"><path class="x" d="M0 130L450 20" stroke="#d7263d" stroke-width="30" pathLength="1" stroke-dasharray="1 2"/></svg>`+
+ e(B(31),'r','top:1290px;font-size:128px','<span class="k">дүйсенбіден</span>',-2,'o c')+e(B(32),'l','top:1440px;font-size:80px','<span class="r">бастаймын!</span>',2,'o c')+line(B(27),2),
+ (s,t)=>s.d.querySelector('.x').style.strokeDashoffset=1-cl((t-B(30))/.2));
+sc(B(35),'blue',`<svg class="a rays" style="left:540px;top:900px" width="1" height="1">${Array.from({length:10},(_,i)=>`<path d="M0 0L${1600*Math.sin(i*.6283)} ${1600*Math.cos(i*.6283)}L${1600*Math.sin(i*.6283+.3)} ${1600*Math.cos(i*.6283+.3)}Z" fill="#ffd60a" opacity=".22"/>`).join('')}</svg>`+
+ clock(B(35)+.1,'01:00','Түнгі сағат бірде')+img(B(36),'up','left:20px;top:560px;height:720px','gen/birdA.png',0,'dance')+img(B(37),'up','left:480px;top:640px;height:640px','gen/birdB.png',0,'dance2')+
+ e(B(38),'pop','left:600px;top:560px;font-size:70px','<span class="r">← көкем</span>',4,'o')+e(B(39),'l','top:1250px;font-size:112px','<span class="k">Би алаңын</span>',-2,'o c')+e(B(40),'r','top:1400px;font-size:118px','<span class="y">жаулап алды!</span>',2,'o c')+line(B(35),3,1),
+ (s,t)=>s.d.querySelector('.rays').style.transform=`rotate(${t*30}deg)`);
+sc(B(43),'black',clock(B(43)+.1,'03:00','Түнгі сағат үште')+img(B(44),'r','left:-20px;top:620px;width:900px','gen/cat.png',4,'breath')+img(B(45),'up','left:690px;top:880px;width:470px','gen/salad.png',5)+
+ [0,1,2].map(i=>`<div class="a o w z" style="left:${800+i*70}px;top:${640-i*70}px;font-size:${90+i*36}px">z</div>`).join('')+
+ e(B(46),'l','top:1255px;font-size:78px','<span class="y">Біреу салаттың қасында</span>',-1.5,'o c')+e(B(47),'r','top:1385px;font-size:112px','<span class="r">ұйықтап қалды</span>',1.5,'o c')+line(B(43),4,2),
+ (s,t)=>s.d.querySelectorAll('.z').forEach((z,i)=>{const k=((t-B(44))*.7-i*.25)%1;z.style.opacity=t<B(45)?0:Math.sin(cl(k)*Math.PI);z.style.transform=`translateY(${-60*k}px)`}));
+sc(B(50),'night',`<div class="a" style="inset:0;background:linear-gradient(#0008,#0003 50%,#000b)"></div>`+e(B(50)+.1,'pop','top:300px;font-size:140px','<span class="y">Ең бастысы</span>',-2,'o c')+e(B(52),'l','top:545px;font-size:84px','<span class="k">жақындарың қасыңда</span>',1.5,'o c')+
+ e(B(54),'pop','top:900px;font-size:380px;color:#ffd60a','2027',-3,'o c')+e(B(55),'r','top:1330px;font-size:122px','<span class="r">бақыт әкелсін!</span>',2,'o c'));
+sc(B(58),'yellow',e(B(58)+.1,'l','top:250px;font-size:124px','Инстаграмыма',-2,'o c')+e(B(59),'pop','top:410px;font-size:190px','<span class="r">жазыл!</span>',2,'o c')+e(B(60),'r','top:680px;font-size:96px;text-transform:none','<span class="k" style="text-transform:none">@lifeofdake</span>',-1,'o c')+
+ img(B(59),'up','left:40px;top:890px;height:760px','gen/birdA.png',-3,'look')+e(B(61),'pop','left:560px;top:975px;font-size:112px','досыңа',3,'o')+e(B(62),'pop','left:560px;top:1120px;font-size:130px','<span class="k">жібер!</span>',-3,'o')+
+ `<div class="a i" style="left:60px;right:60px;top:1700px;white-space:normal;font-size:20px;font-weight:600;text-align:center">Фото: Wikimedia Commons. Username206, Madame Tatillonne, Matti Blume, CC BY-SA 4.0 · Raining128, CC BY-SA 3.0 · Pavel Kirillov, CC BY-SA 2.0 · Eugene Kim, CC BY 2.0 · Dennis Sylvester Hurd, CC0. Суреттер қиылып, өңделді</div>`);
+window.CUTS=S.map(s=>s.a);
+window.render=t=>{let i=S.length-1;while(i&&t<S[i].a)i--;const D=.3,k=i>3?IO((t-S[i].a)/D):1,q=Math.floor(t*8),bt=((t-.522)/.6),ph=bt-Math.floor(bt);
+ S.forEach((s,n)=>{const on=n==i||n==i-1&&k<1;s.d.style.visibility=on?'visible':'hidden';if(!on)return;
+  // pages shift in from the right, below, left and above in turn; every page also drifts slowly sideways
+  const [dx,dy]=[[1,0],[0,1],[-1,0],[0,-1]][i%4],m=n==i?1-k:-k,tt=n==i?t:s.a+9e-3+(S[i].a-s.a),z=1.03+.012*(t-s.a)+.03*(1-ph)**6*(n==i);
+  s.d.style.transform=`translate(${1080*dx*m}px,${1920*dy*m}px)`;
+  s.els.forEach((el,j)=>{const T=+el.dataset.t,u=(tt-T)/.24,K=el.dataset.k,M=el.dataset.m;let x=(n%2?1:-1)*L(-14,14,cl((t-s.a)/5)),y=0,r=+el.dataset.r+((q*7+j*5)%3-1)*.35,sx=1,sy=1,o=u<0?0:1;
+   if(K=='pop'){const p=cl(u),v=1+2.4*(p-1)**3+1.4*(p-1)**2;sx=sy=L(1.7,1,v)}else if(K=='up')y=1300*(1-E(u/1.3));else if(K=='l')x-=1150*(1-E(u/1.1));else if(K=='r')x+=1150*(1-E(u/1.1));
+   const hop=Math.abs(Math.sin(bt*Math.PI));
+   if(M=='dance'){y-=70*hop;r+=9*Math.sin(bt*Math.PI);sx=Math.floor(bt/4)%2?-1:1}
+   if(M=='dance2'){y-=60*(1-hop);r-=9*Math.sin(bt*Math.PI);sx=Math.floor(bt/2)%2?-1:1}
+   if(M=='look')r+=4*Math.sin(bt*Math.PI/2);if(M=='chew'){sy=1+.025*Math.sin(t*22);sx=1-.02*Math.sin(t*22)}if(M=='breath')sy=1+.03*Math.sin(t*2.2);if(M=='sq'){const c=.04*Math.sin(bt*Math.PI/2);sx=1-c;sy=1+c}
+   el.style.opacity=o;el.style.transformOrigin=/dance|breath|sq|chew/.test(M)?'50% 100%':'50% 50%';el.style.transform=`translate(${x}px,${y}px) rotate(${r}deg) scale(${sx},${sy})`});
+  s.d.querySelectorAll('img.f').forEach(f=>f.style.transform=`scale(${z})`);
+  const mk=s.d.querySelector('.mk');if(mk)mk.setAttribute('cx',L(+mk.dataset.a,+mk.dataset.b,IO((t-s.a-.3)/.7)));
+  if(s.fn)s.fn(s,tt)})};
+// Cover: the key parts stay inside the central 1080x1440 shown in the profile grid
+window.cover=()=>{S.forEach(s=>s.d.style.visibility='hidden');const d=document.createElement('div');d.className='s';d.style.cssText='visibility:visible;background-image:url(gen/yellow.jpg);z-index:9';
+ d.innerHTML=`<svg class="a" style="left:560px;top:1150px" width="1" height="1">${Array.from({length:12},(_,i)=>`<path d="M0 0L${1900*Math.sin(i*.5236)} ${1900*Math.cos(i*.5236)}L${1900*Math.sin(i*.5236+.26)} ${1900*Math.cos(i*.5236+.26)}Z" fill="#fff" opacity=".45"/>`).join('')}</svg><img class="a" src="gen/birdA.png" style="left:150px;top:700px;height:1300px;transform:rotate(4deg)"><div class="a o c" style="top:265px;font-size:172px;transform:rotate(-3deg)"><span class="k" style="color:#ffd60a">00:00-ден</span></div><div class="a o c" style="top:500px;font-size:150px;transform:rotate(2deg)"><span class="r">кейінгі көкем</span></div><div class="a o" style="right:60px;top:1225px;font-size:104px;transform:rotate(4deg)"><span class="k">билеп жатыр</span></div>`;st.appendChild(d)};
+</script>

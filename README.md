@@ -11,6 +11,7 @@ Fast-cut, Vox-style explainer videos about Astana and Shymkent, in Kazakh. They 
 | `nazarbayev/nazarbayev_9x16.mp4` | 1080×1920, eight biography facts about Nursultan Nazarbayev over plain photos | 50 s |
 | `zhanazhyl/zhanazhyl_9x16.mp4` | 1080×1920, hand-drawn cartoon: six things to do in the two days before New Year | 45 s |
 | `qantar/qantar_9x16.mp4`, `qantar/cover.png` | 1080×1920, hand-drawn cartoon: five steps for the first day of the year, with a cover image | 38 s |
+| `tungi/tungi_9x16.mp4`, `tungi/cover.png` | 1080×1920, paper collage: what happens after midnight on New Year's Eve; music and effects only, no voiceover | 39.6 s |
 
 ## Build
 
@@ -25,6 +26,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./nazarbayev/build.sh # Nazarbayev biography facts
 ./zhanazhyl/build.sh  # New Year cartoon
 ./qantar/build.sh     # 1 January cartoon and its cover
+./tungi/build.sh      # after-midnight collage and its cover
 ```
 
 The videos and intermediate files are not committed.
@@ -43,6 +45,7 @@ The videos and intermediate files are not committed.
 - `nazarbayev/`: the Nazarbayev biography facts video, same layout as `qyshu/`
 - `zhanazhyl/`: the New Year cartoon; all artwork is drawn in code in `index.html`, one function per scene, and scene starts are in `timing.py`
 - `qantar/`: the 1 January cartoon, same layout as `zhanazhyl/`; adds camera drift, shifting scene changes and `cover()` for the cover image
+- `tungi/`: the after-midnight collage; `prep.py` cuts out the photos, `audio.py` mixes music and effects, and cuts follow the music's 100 bpm beat
 
 ## Credits
 
@@ -79,5 +82,11 @@ Photos from Wikimedia Commons, resized here and cropped and halftoned in the vid
 - `nazarbayev/img/almaty.jpg`: [Almaty Republic Square (1)](https://commons.wikimedia.org/wiki/File:Almaty_Republic_Square_%281%29.jpg), Radosław Botev, CC BY 3.0 PL
 - `nazarbayev/img/baiterek.jpg`: [Baiterek August](https://commons.wikimedia.org/wiki/File:Baiterek_August.jpg), Quarot, CC0
 - `nazarbayev/img/night.jpg`, `khan.jpg`: copies of `img/night.jpg` (Matti Blume, CC BY-SA 4.0) and `img/khan1.jpg` (Dauren Nabijan, CC0)
+- `tungi/img/fire.jpg`: [Auckland NZ New Year 2023 Fireworks](https://commons.wikimedia.org/wiki/File:Auckland_NZ_New_Year_2023_Fireworks.jpg), Username206, CC BY-SA 4.0
+- `tungi/img/h2.jpg`: [Mère macaque japonais et juvéniles](https://commons.wikimedia.org/wiki/File:M%C3%A8re_macaque_japonais_et_juv%C3%A9niles.jpg), Madame Tatillonne, cut out, CC BY-SA 4.0
+- `tungi/img/cheeks.jpg`: [Cheeks](https://commons.wikimedia.org/wiki/File:Cheeks.JPG), Raining128, cut out, CC BY-SA 3.0
+- `tungi/img/dance.jpg`: [Blue-footed boobies dancing (15984072715)](https://commons.wikimedia.org/wiki/File:Blue-footed_boobies_dancing_%2815984072715%29.jpg), Pavel Kirillov, cut out, CC BY-SA 2.0
+- `tungi/img/salad.jpg`: [Olivier salad](https://commons.wikimedia.org/wiki/File:Olivier_salad.jpg), Eugene Kim, cut out, CC BY 2.0
+- `tungi/img/cat2.jpg`: [Cat Naps (51852082630)](https://commons.wikimedia.org/wiki/File:Cat_Naps_%2851852082630%29.jpg), Dennis Sylvester Hurd, cut out, CC0
 
 Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif, Inter and Shantell Sans, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms.

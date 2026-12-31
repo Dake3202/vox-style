@@ -52,7 +52,7 @@ def eye_dist(p):
     return np.linalg.norm(p - np.stack([np.sign(p[:, 0]) * EYE[0], 0 * p[:, 1] + EYE[1], 0 * p[:, 2] + EYE[2]], 1), axis=1)
 
 
-def build(look, quality=1., seed=21):
+def build(look, quality=1., seed=21, back=False):
     L = LOOKS[look]
     coat, pale = L['coat'], L['pale']
     rng = np.random.default_rng(seed)
@@ -87,9 +87,14 @@ def build(look, quality=1., seed=21):
     v, f = sdf.mesh(body_fn, (-.62, -.45, -1.7), (.62, .75, .22), .026)
     P, r = groom(v, f, int(90000 * quality), lambda p: np.stack([p[:, 0] * .7, .05 + 0 * p[:, 0], -1 + 0 * p[:, 0]], 1),
                  lambda p: .075 + .075 * smooth(-p[:, 2], .1, .5), lambda p: np.full(len(p), .30), rng, clump=45, frizz=.10,
-                 density=lambda c: (c[:, 1] < .5) * 1.)
+                 density=lambda c: np.ones(len(c)) if back else (c[:, 1] < .5) * 1.)          # the back is bare unless a camera sees it
     b, t = colour(r, .85 * smooth(-r[:, 1], -.02, .10) * (1 - smooth(np.abs(r[:, 0]), .05, .15)))
     out['body'] = dict(v=v, f=f, P=P, base=b, tip=t)
+    if back:
+        v, f = sdf.mesh(lambda p: sdf.ellipsoid(p, (0, .60, -1.22), (.11, .12, .13)), (-.2, .4, -1.45), (.2, .8, -1.), .02)
+        P, r = groom(v, f, int(5000 * quality), lambda p: p - [0, .45, -1.25], lambda p: np.full(len(p), .11), lambda p: np.full(len(p), .7), rng, clump=20)
+        b, t = colour(r, np.full(len(r), .9))
+        out['tail'] = dict(v=v, f=f, P=P, base=b, tip=t)
     v, f = sdf.mesh(ear_fn, (-.2, -.14, -.08), (.2, .14, .78), .010)
     P, r = groom(v, f, int(20000 * quality), lambda p: np.stack([p[:, 0], 0 * p[:, 0], 1 + 0 * p[:, 0]], 1),
                  lambda p: np.where((p[:, 1] > -.034) & (np.abs(p[:, 0]) < .085), .010, .034), lambda p: np.full(len(p), .18), rng, clump=25, droop=0)

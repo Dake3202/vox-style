@@ -46,35 +46,38 @@ def trees(W, H, rng, specs, blur):
     return np.asarray(im.filter(ImageFilter.GaussianBlur(blur)), 'f') / 255
 
 
-def build(w, h, seed=11, moon=(.715, .33), moon_r=.235):
+def build(w, h, seed=11, moon=(.715, .33), moon_r=.235, dawn=False):
     """Layers dict; `moon` is in frame coordinates, radius in frame heights."""
     rng = np.random.default_rng(seed)
     W, H = int(w * M), int(h * M)
     yy, xx = np.mgrid[0:H, 0:W].astype('f')
     v = (yy / H)[..., None]
     sky = lin('#07161B') * (1 - v) + lin('#1F4A4C') * v
+    if dawn:
+        k = np.clip(v / .72, 0, 1)
+        sky = np.stack([np.interp(k[..., 0], [0, .40, .72, 1], [lin(c)[i] for c in ('#173842', '#5B6468', '#C98A52', '#F0B062')]) for i in range(3)], -1)
     cx, cy, R = (moon[0] * w + (W - w) / 2), (moon[1] * h + (H - h) / 2), moon_r * h
     r = np.hypot(xx - cx, yy - cy)
     glow = np.exp(-np.maximum(r - R, 0) / min(R * .55, .13 * h))[..., None]
     sky = sky + glow * lin('#A68051') * .42 * min(1, .235 / moon_r) ** 2
     stars = np.zeros((H, W)); k = rng.integers(0, W * H, 260); stars.flat[k] = rng.random(260) ** 3 * 2.2
-    sky += gaussian_filter(stars, .65)[..., None] * (v < .55)
+    sky += gaussian_filter(stars, .65)[..., None] * (v < .55) * (not dawn)
     disc = np.clip((R - r) + .5, 0, 1)
     maria = gaussian_filter(fbm(H, W, rng, 14, 5), 2)
     fine = fbm(H, W, rng, 40, 4)
     m = np.clip(1.22 - .75 * np.clip((maria - .42) * 4, 0, 1) * .75 - .30 * (fine - .5), 0, 2)
     limb = np.sqrt(np.clip(1 - (r / R) ** 2, 0, 1)) ** .25
-    moon_rgb = (lin('#F0C27C') * m[..., None]) * (.75 + .25 * limb[..., None])
+    moon_rgb = (lin('#FFE2AE' if dawn else '#F0C27C') * (1.5 if dawn else m[..., None])) * (.75 + .25 * limb[..., None])
     sky = sky * (1 - disc[..., None]) + moon_rgb * disc[..., None]
     c = np.clip((fbm(H, W, rng, 4, 6, 2.6) - .47) * 4.2, 0, 1) * np.clip(1.25 - v[..., 0] * .7, 0, 1)
     lit = np.exp(-np.maximum(r - R * .6, 0) / (R * .9))[..., None]
-    cloud_rgb = lin('#1C3C42') * .8 + lit * lin('#A68051') * .55
+    cloud_rgb = lin('#8A6A5C' if dawn else '#1C3C42') * .8 + lit * lin('#A68051') * .55
     clouds = np.concatenate([cloud_rgb * (c * .72)[..., None], (c * .72)[..., None]], -1)
     up = -np.pi / 2
     far = trees(W, H, rng, [(x, .92, up + rng.normal(0, .12), rng.uniform(.17, .25), rng.uniform(.018, .03), 6) for x in np.linspace(.03, .97, 11)], 2.2)
     near = trees(W, H, rng, [(.02, 1.0, up + .12, .30, .075, 8), (.98, 1.02, up - .14, .32, .07, 8), (.86, 1.0, up + .10, .22, .04, 7)], 1.4)
     fv = np.clip(1.15 - v, .3, 1)
-    far_l = np.concatenate([lin('#17353A') * far[..., None], far[..., None]], -1)
-    near_l = np.concatenate([lin('#081418') * near[..., None], near[..., None]], -1)
+    far_l = np.concatenate([lin('#7A5A48' if dawn else '#17353A') * far[..., None], far[..., None]], -1)
+    near_l = np.concatenate([lin('#2A2322' if dawn else '#081418') * near[..., None], near[..., None]], -1)
     mist = np.stack([fbm(H, W * 2, rng, 6, 6, 2.2) for _ in range(3)])
     return dict(sky=sky.astype('f'), clouds=clouds.astype('f'), far=far_l.astype('f'), near=near_l.astype('f'), mist=mist.astype('f'), size=(W, H))

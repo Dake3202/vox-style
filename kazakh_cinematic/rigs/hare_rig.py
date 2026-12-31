@@ -67,10 +67,29 @@ def runner(root, look, quality, thick):
     return apply
 
 
-def make(name, look, quality=1., seed=21, thick=1., full=False):
+def raised(root, look, quality, thick):
+    """Two forearms on an upright hare; apply(((lift, bend) left, right)): lift 0 hangs, pi points straight up."""
+    key = ('arms', look, quality)
+    R = _built[key] = _built.get(key) or hare_body.build(look, quality)
+    arms = []
+    for s in (-1, 1):
+        a = add('arm', None, root); a.location, a.scale = (s * .17, .02, -.40), (1.25,) * 3
+        e = add('elbow', None, a); e.location = hare_body.FRONT['upper']
+        for part, o in (('front_upper', a), ('front_foot', e)):
+            mesh(part, R[part]['v'], R[part]['f'], RSKIN, o); strands(part + '_fur', R[part], o, .0020 * thick)
+        arms.append((a, e, s))
+
+    def apply(pose):
+        for (a, e, s), (lift, bend) in zip(arms, pose):
+            a.rotation_euler, e.rotation_euler = (0, -s * lift, 0), (0, s * bend, 0)
+
+    return apply
+
+
+def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms=False):
     """`thick` widens strands so distant, sparser hares keep full coats."""
-    key = (look, quality, seed)
-    B = _built[key] = _built.get(key) or H.build(look, quality, seed)
+    key = (look, quality, seed, back)
+    B = _built[key] = _built.get(key) or H.build(look, quality, seed, back)
     L = H.LOOKS[look]
     root = add(name, None); head = add(name + '_head', None, root); jaw = add(name + '_jaw', None, head)
     if full:
@@ -78,6 +97,10 @@ def make(name, look, quality=1., seed=21, thick=1., full=False):
     else:
         mesh('body', B['body']['v'], B['body']['f'], RSKIN, root)
         body_fur = strands('body_fur', B['body'], root, .0024 * thick)
+        if back:
+            mesh('tail', B['tail']['v'], B['tail']['f'], RSKIN, root); strands('tail_fur', B['tail'], root, .0024 * thick)
+    if arms:
+        wave = raised(root, look, quality, thick)
     h = lambda o: under(o, PIV)
     j = lambda o: under(o, H.HINGE)
     h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); h(strands('head_fur', B['head'], head, .0017 * thick))
@@ -139,6 +162,8 @@ def make(name, look, quality=1., seed=21, thick=1., full=False):
         for (e, s), (back, out) in zip(ears, p['ears']):
             lean = Euler((-back, s * out, 0)).to_matrix().to_4x4()
             e.matrix_basis = Matrix.Translation((s * .085, .055, .215)) @ lean @ Matrix.Rotation(math.pi + s * .30, 4, 'Z') @ Matrix.Scale(.80, 4)
+        if arms:
+            wave(p['arms'])
         if full:
             body(p)
         elif p['wind'] is not None:

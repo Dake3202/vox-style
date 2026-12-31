@@ -74,7 +74,7 @@ def frame(job):
     img = over(img, view(BG['clouds'], 1 + .02 * c, 14 * t / 8 * 3 + dx * .15, 0))
     fog = [view(BG['mist'][i], 1, (-1) ** i * (18 + 16 * i) * t - w * .3, 0) for i in range(3)]
     grad = np.linspace(0, 1, h, dtype='f')[:, None]
-    teal, pale = night.lin('#2B5A5E'), night.lin('#6D8E8C')
+    teal, pale = (night.lin(c) for c in getattr(shot, 'HAZE', ('#2B5A5E', '#6D8E8C')))
     f1 = (np.clip((fog[0] - .30) * 1.9, 0, 1) * np.clip(grad * 1.7 - .45, 0, 1))[..., None]
     img = over(img, view(BG['far'], 1 + .05 * c, dx * .45, 0))
     img = img * (1 - f1 * .75) + teal * f1 * .75

@@ -50,3 +50,22 @@ def make(center, half, top, depth, seed=1, grass=9000, blade=.26, name='cliff'):
         sh = rng.uniform(.5, 1.2, (grass, 1))
         strands('grass', dict(P=P.astype('f'), base=np.array([.006, .022, .022]) * sh, tip=np.array([.030, .078, .080]) * sh), None, .011)
     return o
+
+
+def boulder(center, radii, top, seed=1, name='boulder'):
+    """Weathered rock with a flattened top at z = top."""
+    rng = np.random.default_rng(seed)
+    n, m = 200, 320
+    a, b = np.meshgrid(np.linspace(.001, np.pi - .001, n), np.linspace(0, 2 * np.pi, m, endpoint=False), indexing='ij')
+    u = np.stack([np.sin(a) * np.cos(b), np.sin(a) * np.sin(b), np.cos(a)], -1)
+    p = u.reshape(-1, 3)
+    d = .13 * facets(p, .85, rng, .9) + .035 * facets(p, .30, rng, .8) + .010 * facets(p, .09, rng, .8)
+    d = gaussian_filter(np.clip(d, -.35, .30).reshape(n, m), .7, mode=('nearest', 'wrap'))
+    v = u * (1 + d)[..., None] * radii
+    cap = .62 * radii[2]; over = v[..., 2] - cap
+    v[..., 2] = np.where(over > 0, cap + .10 * over, v[..., 2])
+    i, j = np.meshgrid(np.arange(n - 1), np.arange(m), indexing='ij'); j2 = (j + 1) % m
+    f = np.stack([i * m + j, (i + 1) * m + j, (i + 1) * m + j2, i * m + j2], -1).reshape(-1, 4)
+    o = mesh(name, v.reshape(-1, 3), f, material(name, (.070, .072, .070), .85, spec=.2), None)
+    o.location = (*center, top - cap)
+    return o

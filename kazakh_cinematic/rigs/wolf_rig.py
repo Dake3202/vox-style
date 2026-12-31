@@ -1,13 +1,13 @@
 """Wolf rig: root > head > jaw / ears / eyes, on a bust (neck that breathes in the wind) or a full walking body."""
 import numpy as np
 from mathutils import Matrix, Vector
-from characters import wolf, wolf_body
+from characters import fox, wolf, wolf_body
 from .kit import *  # noqa: F403
 
 
-def full_body(root, quality):
+def full_body(root, quality, look='wolf'):
     """Torso and four two-joint legs; returns apply(p) reading p['walk'] (cycles) and p['stride'] (radians)."""
-    B = wolf_body.build(quality)
+    B = (fox.build_body if look == 'fox' else wolf_body.build)(quality)
     torso = add('ctl_torso', None, root)
     mesh('torso', B['torso']['v'], B['torso']['f'], SKIN, torso)
     fur = strands('torso_fur', B['torso'], torso, .0050)
@@ -45,8 +45,10 @@ def full_body(root, quality):
     return apply
 
 
-def make(quality=1., full=False):
-    W = wolf.build(quality)
+def make(quality=1., full=False, look='wolf'):
+    vixen = look == 'fox'
+    W = (fox if vixen else wolf).build(quality)
+    shape = fox.slim if vixen else np.array
     root = add('wolf_root', None)
     PIV = Vector((0, .42, -.18))
     head = add('ctl_head', None, root)
@@ -59,12 +61,13 @@ def make(quality=1., full=False):
 
 
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
-    H(mesh('head', W['head']['v'], W['head']['f'], SKIN, head)); H(strands('head_fur', W['head'], head, .0029))
-    for sv, sf in wolf.scar_mesh(W['head']['v']):
+    skin = material('foxskin', (.16, .085, .050), .9, spec=.08) if vixen else SKIN
+    H(mesh('head', W['head']['v'], W['head']['f'], skin, head)); H(strands('head_fur', W['head'], head, .0029))
+    for sv, sf in [] if vixen else wolf.scar_mesh(W['head']['v']):
         H(mesh('scar', sv, sf, SCAR, head))
-    J(mesh('jaw', W['jaw']['v'], W['jaw']['f'], SKIN, jaw)); J(strands('jaw_fur', W['jaw'], jaw, .0034))
+    J(mesh('jaw', W['jaw']['v'], W['jaw']['f'], skin, jaw)); J(strands('jaw_fur', W['jaw'], jaw, .0034))
     if full:
-        body = full_body(root, quality)
+        body = full_body(root, quality, look)
     else:
         mesh('neck', W['neck']['v'], W['neck']['f'], SKIN, neck)
         neck_fur = strands('neck_fur', W['neck'], neck, .0041)
@@ -74,18 +77,21 @@ def make(quality=1., full=False):
         mesh(k, W['ear']['v'], W['ear']['f'], SKIN, e); strands(k + '_fur', W['ear'], e, .0036)
         ears[k] = (e, s)
     for b, t, r, part in wolf.teeth():
+        b, t = (tuple(shape(q)) for q in (b, t)); r *= .62 if vixen else 1
+        if vixen:
+            t = tuple(np.array(b) + (np.array(t) - b) * .66)
         (H if part == 'head' else J)(spike(b, t, r, TOOTH, head if part == 'head' else jaw))
-    H(ball('nose', (0, -1.205, -.095), .1, NOSE, head, (.90, .62, .66)))
+    H(ball('nose', (0, -1.205, -.095), .1, NOSE, head, (.66 if vixen else .90, .62, .60 if vixen else .66)))
     for s in (-1, 1):
         H(ball('nostril', (s * .043, -1.256, -.108), .023, PUPIL, head, (1, .5, .75), 20))
-    H(ball('palate', (0, -.66, -.24), .1, GUM, head, (.85, 4.4, .28)))
-    J(ball('gum', (0, -.62, -.322), .1, GUM, jaw, (.85, 4.1, .32)))
-    J(ball('tongue', (0, -.60, -.290), .1, TONGUE, jaw, (.62, 3.5, .30)))
+    H(ball('palate', (0, -.66, -.24), .1, GUM, head, (.60 if vixen else .85, 4.4, .28)))
+    J(ball('gum', (0, -.62, -.322), .1, GUM, jaw, (.60 if vixen else .85, 4.1, .32)))
+    J(ball('tongue', (0, -.60, -.290), .1, TONGUE, jaw, (.44 if vixen else .62, 3.5, .30)))
     eyes, lids = [], []
     for s in (-1, 1):
-        c = wolf.EYE * [s, 1, 1]
+        c = shape(wolf.EYE * [s, 1, 1])
         g = add('eye', None, head); g.matrix_parent_inverse = Matrix.Translation(-PIV); g.location = c
-        eyeball('eye', (0, 0, 0), wolf.EYE_R, (0, -1, 0), .86, .27, (1.0, .60, .10), (.80, .34, .035), g)
+        eyeball('eye', (0, 0, 0), wolf.EYE_R, (0, -1, 0), .86, .27, *(((.42, .95, .20), (.12, .50, .07)) if vixen else ((1.0, .60, .10), (.80, .34, .035))), g)
         eyes.append(g)
         for up in (1, -1):
             l = add('lid', None, head); l.matrix_parent_inverse = Matrix.Translation(-PIV); l.location = c

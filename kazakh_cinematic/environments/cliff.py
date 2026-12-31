@@ -52,7 +52,7 @@ def make(center, half, top, depth, seed=1, grass=9000, blade=.26, name='cliff'):
     return o
 
 
-def boulder(center, radii, top, seed=1, name='boulder'):
+def boulder(center, radii, top, seed=1, name='boulder', flat=.62):
     """Weathered rock with a flattened top at z = top."""
     rng = np.random.default_rng(seed)
     n, m = 200, 320
@@ -62,7 +62,7 @@ def boulder(center, radii, top, seed=1, name='boulder'):
     d = .13 * facets(p, .85, rng, .9) + .035 * facets(p, .30, rng, .8) + .010 * facets(p, .09, rng, .8)
     d = gaussian_filter(np.clip(d, -.35, .30).reshape(n, m), .7, mode=('nearest', 'wrap'))
     v = u * (1 + d)[..., None] * radii
-    cap = .62 * radii[2]; over = v[..., 2] - cap
+    cap = flat * radii[2]; over = v[..., 2] - cap
     v[..., 2] = np.where(over > 0, cap + .10 * over, v[..., 2])
     i, j = np.meshgrid(np.arange(n - 1), np.arange(m), indexing='ij'); j2 = (j + 1) % m
     f = np.stack([i * m + j, (i + 1) * m + j, (i + 1) * m + j2, i * m + j2], -1).reshape(-1, 4)

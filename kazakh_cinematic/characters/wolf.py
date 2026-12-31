@@ -169,7 +169,7 @@ def part_groom(name, v, f, n, rng):
                  density=lambda c: 1 + 1.3 * (c[:, 1] < -.2))
 
 
-def build(quality=1.0, seed=7):
+def build(quality=1.0, seed=7, scar=True):
     """Return {part: dict(v, f, P, root, tip)} in rest pose."""
     rng = np.random.default_rng(seed)
     out = {}
@@ -183,7 +183,7 @@ def build(quality=1.0, seed=7):
         v, f = sdf.mesh(fn, lo, hi, st)
         P, r = part_groom(name, v, f, int(n * quality), rng)
         base, tip = coat(r, name)
-        if name == 'head':
+        if name == 'head' and scar:
             P, base, tip = shave_scar(P, base, tip)
         out[name] = dict(v=v, f=f, P=P, base=base, tip=tip)
     return out

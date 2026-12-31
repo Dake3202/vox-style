@@ -27,7 +27,7 @@ def stage(quality):
     wolf = wolf_rig.make(quality * .8, full=True)
     hare = hare_rig.make('hero', 'young', quality, 21)
     cliff.make((0, -3.15), (7.0, 3.6), GROUND, 9, seed=8, grass=70000, blade=.24)
-    cliff.make((.5, 14.5), (11.0, 3.8), GROUND + .8, 24, seed=5, grass=5000)
+    cliff.make((.5, 14.5), (20.0, 3.8), GROUND - .4, 24, seed=5, grass=11000)
     kit.lamp('teal_world', 'SUN', .5, (.45, .72, .80), (-3, -6, 8), (0, 4, -4))
     kit.lamp('moon_rim', 'AREA', 900, (1, .58, .26), (2.6, 3.2, 3.0), (-.4, 0, -.2), 1.0)
     kit.lamp('moon_left', 'AREA', 420, (1, .66, .36), (-3.0, 2.0, 2.8), (-.6, 0, 0), 1.0)
@@ -38,12 +38,12 @@ def stage(quality):
     b = floor.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (*FOG, 1); b.inputs['Emission Strength'].default_value = 1
     kit.mesh('fogfloor', np.array([[-60, -30, -19.], [60, -30, -19.], [60, 60, -19.], [-60, 60, -19.]]), np.array([[0, 1, 2, 3]]), floor, None)
     drift = kit.mist(-9, 9, -20, -6.5, [6.6, 7.8, 9.0], .34, tuple(1.9 * c for c in FOG))
-    cam = kit.camera(28, 5.0)
+    cam = kit.camera(25, 5.0)
 
     def apply(p):
         wolf(p['wolf']); hare(p['hare']); drift(p['t'] * 3)
         c, z = p['cam'], p['wolf']['at'][2]
         fall.location.z = 3.6 + .8 * z
-        kit.aim(cam, (.30, -.95 + .12 * c, 2.0), (.42, 4.0, -2.75 - 2.9 * ease(p['t'], .1, 2.)), (.6, 4.6, z))
+        kit.aim(cam, (.30, -.95 + .12 * c, 2.0), (.42, 4.0, -2.0 - 3.0 * ease(p['t'], .1, 2.)), (.6, 4.6, z))
 
     return apply

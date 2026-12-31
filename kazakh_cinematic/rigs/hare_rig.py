@@ -39,17 +39,22 @@ class Lid:
         self.o.data.update()
 
 
-def make(name, look, quality=1., seed=21, notch=False):
-    B = H.build(look, quality, seed)
+_built = {}
+
+
+def make(name, look, quality=1., seed=21, thick=1.):
+    """`thick` widens strands so distant, sparser hares keep full coats."""
+    key = (look, quality, seed)
+    B = _built[key] = _built.get(key) or H.build(look, quality, seed)
     L = H.LOOKS[look]
     root = add(name, None); head = add(name + '_head', None, root); jaw = add(name + '_jaw', None, head)
     mesh('body', B['body']['v'], B['body']['f'], RSKIN, root)
-    body_fur = strands('body_fur', B['body'], root, .0024)
+    body_fur = strands('body_fur', B['body'], root, .0024 * thick)
     h = lambda o: under(o, PIV)
     j = lambda o: under(o, H.HINGE)
-    h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); h(strands('head_fur', B['head'], head, .0017))
+    h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); h(strands('head_fur', B['head'], head, .0017 * thick))
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
-    j(mesh('jaw', B['jaw']['v'], B['jaw']['f'], RSKIN, jaw)); j(strands('jaw_fur', B['jaw'], jaw, .0016))
+    j(mesh('jaw', B['jaw']['v'], B['jaw']['f'], RSKIN, jaw)); j(strands('jaw_fur', B['jaw'], jaw, .0016 * thick))
     h(ball('nose', (0, -.432, -.036), .024, HNOSE, head, (1.15, .55, .72), 24))
     h(ball('palate', (0, -.22, -.112), .05, GUM, head, (.95, 3.0, .30)))
     j(ball('gum', (0, -.20, -.138), .05, GUM, jaw, (.90, 2.8, .30)))
@@ -72,7 +77,7 @@ def make(name, look, quality=1., seed=21, notch=False):
         d = np.array([s * .42 + .22, -1., .36]); glints.append(ball('glint', d / np.linalg.norm(d) * H.EYE_R, .0052, GLINT, g, seg=16))
         lids.append(Lid(H.EYE_R * 1.065, s, L['lid'], g)); eyes.append(gaze)
         e = add('ear', None, head); e.matrix_parent_inverse = Matrix.Translation(-PIV)
-        mesh('ear', B['ear']['v'], B['ear']['f'], RSKIN, e); strands('ear_fur', B['ear'], e, .0024)
+        mesh('ear', B['ear']['v'], B['ear']['f'], RSKIN, e); strands('ear_fur', B['ear'], e, .0024 * thick)
         ears.append((e, s))
 
     def apply(p):
@@ -89,6 +94,7 @@ def make(name, look, quality=1., seed=21, notch=False):
         for (e, s), (back, out) in zip(ears, p['ears']):
             lean = Euler((-back, s * out, 0)).to_matrix().to_4x4()
             e.matrix_basis = Matrix.Translation((s * .085, .055, .215)) @ lean @ Matrix.Rotation(math.pi + s * .30, 4, 'Z') @ Matrix.Scale(.80, 4)
-        move_strands(body_fur, wind(B['body']['P'], p['wind'], .35))
+        if p['wind'] is not None:
+            move_strands(body_fur, wind(B['body']['P'], p['wind'], .35))
 
     return apply

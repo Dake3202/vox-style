@@ -65,15 +65,17 @@ def frame(job):
     t = n / shot.FPS
     p = shot.pose(t)
     c = p['cam']
-    img = view(BG['sky'], 1 + .015 * c, 0, 0)
-    img = over(img, view(BG['clouds'], 1 + .02 * c, 14 * t / 8 * 3, 0))
+    c = c if not hasattr(shot, 'pan') else 0.
+    dx = shot.pan(t) if hasattr(shot, 'pan') else 0.
+    img = view(BG['sky'], 1 + .015 * c, dx * .12, 0)
+    img = over(img, view(BG['clouds'], 1 + .02 * c, 14 * t / 8 * 3 + dx * .15, 0))
     fog = [view(BG['mist'][i], 1, (-1) ** i * (18 + 16 * i) * t - w * .3, 0) for i in range(3)]
     grad = np.linspace(0, 1, h, dtype='f')[:, None]
     teal, pale = night.lin('#2B5A5E'), night.lin('#6D8E8C')
     f1 = (np.clip((fog[0] - .30) * 1.9, 0, 1) * np.clip(grad * 1.7 - .45, 0, 1))[..., None]
-    img = over(img, view(BG['far'], 1 + .05 * c, 0, 0))
+    img = over(img, view(BG['far'], 1 + .05 * c, dx * .45, 0))
     img = img * (1 - f1 * .75) + teal * f1 * .75
-    img = over(img, view(BG['near'], 1 + .09 * c, 0, 0))
+    img = over(img, view(BG['near'], 1 + .09 * c, dx, 0))
     f2 = (np.clip((fog[1] - .35) * 1.9, 0, 1) * np.clip(grad * 1.6 - .6, 0, 1))[..., None]
     img = img * (1 - f2 * .55) + teal * 1.2 * f2 * .55
     ch = np.asarray(Image.open(src).convert('RGBA'), 'f') / 255

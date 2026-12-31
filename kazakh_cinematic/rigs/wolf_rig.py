@@ -1,11 +1,45 @@
-"""Wolf bust rig: root > head > jaw / ears / eyes, plus a neck that breathes and catches the wind."""
+"""Wolf rig: root > head > jaw / ears / eyes, on a bust (neck that breathes in the wind) or a full walking body."""
 import numpy as np
 from mathutils import Matrix, Vector
-from characters import wolf
+from characters import wolf, wolf_body
 from .kit import *  # noqa: F403
 
 
-def make(quality=1.):
+def full_body(root, quality):
+    """Torso and four two-joint legs; returns apply(p) reading p['walk'] (cycles) and p['stride'] (radians)."""
+    B = wolf_body.build(quality)
+    torso = add('ctl_torso', None, root)
+    mesh('torso', B['torso']['v'], B['torso']['f'], SKIN, torso)
+    fur = strands('torso_fur', B['torso'], torso, .0050)
+    legs = []
+    for kind, L, off in (('front', wolf_body.FRONT, 0.), ('hind', wolf_body.HIND, .25)):
+        for s in (-1, 1):
+            hip = add('hip', None, root); knee = add('knee', None, hip)
+            hip.location, knee.location = L['at'] * [s, 1, 1], L['upper']
+            for part, o in ((f'{kind}_upper', hip), (f'{kind}_foot', knee)):
+                mesh(part, B[part]['v'], B[part]['f'], SKIN, o); strands(part + '_fur', B[part], o, .0042)
+            legs.append((hip, knee, off + (.5 if s > 0 else 0), kind))
+
+    def apply(p):
+        w, a = p['walk'], p['stride']
+        torso.location = (0, 0, .025 * np.cos(4 * np.pi * w) * a / .4)
+        torso.rotation_euler = (.012 * np.sin(4 * np.pi * w), .030 * np.sin(2 * np.pi * w) * a / .4, 0)
+        torso.scale = (1 + .010 * p['breath'], 1, 1)
+        for hip, knee, off, kind in legs:
+            u = (w + off) % 1                                   # 0-.62 stance: foot travels back; rest swings forward
+            if u < .62:
+                sw, lift = 1 - 2 * u / .62, 0.
+            else:
+                k = (u - .62) / .38
+                sw, lift = -np.cos(np.pi * k), np.sin(np.pi * k)
+            hip.rotation_euler = (-a * sw - (.18 * lift if kind == 'front' else -.10 * lift), 0, 0)
+            knee.rotation_euler = ((1.05 if kind == 'front' else -.75) * lift * a / .4 + .30 * a * sw, 0, 0)
+        move_strands(fur, wind(B['torso']['P'], p['wind'], .8))
+
+    return apply
+
+
+def make(quality=1., full=False):
     W = wolf.build(quality)
     root = add('wolf_root', None)
     PIV = Vector((0, .42, -.18))
@@ -23,8 +57,11 @@ def make(quality=1.):
     for sv, sf in wolf.scar_mesh(W['head']['v']):
         H(mesh('scar', sv, sf, SCAR, head))
     J(mesh('jaw', W['jaw']['v'], W['jaw']['f'], SKIN, jaw)); J(strands('jaw_fur', W['jaw'], jaw, .0034))
-    mesh('neck', W['neck']['v'], W['neck']['f'], SKIN, neck)
-    neck_fur = strands('neck_fur', W['neck'], neck, .0041)
+    if full:
+        body = full_body(root, quality)
+    else:
+        mesh('neck', W['neck']['v'], W['neck']['f'], SKIN, neck)
+        neck_fur = strands('neck_fur', W['neck'], neck, .0041)
     ears = {}
     for s, k in ((-1, 'ear_l'), (1, 'ear_r')):
         e = add(k, None, head)
@@ -67,8 +104,11 @@ def make(quality=1.):
     H(strands('whiskers', wh, head, .0014))
 
     def apply(p):
-        root.location = (0, p['y'], p['z'])
-        head.location = PIV
+        if full:
+            root.location, root.rotation_euler, root.scale = p['at'], (0, 0, p['turn']), (p['size'],) * 3
+        else:
+            root.location = (0, p['y'], p['z'])
+        head.location = PIV + Vector(p.get('head_at', (0, 0, 0)))
         head.rotation_euler = (-p['pitch'], p['roll'], p['yaw'])
         jaw.location = Vector(wolf.HINGE)
         jaw.rotation_euler = (p['jaw'], 0, 0)
@@ -84,6 +124,9 @@ def make(quality=1.):
             # rotate lid halves away from the slit, slanted down towards the nose
             l.rotation_mode = 'XYZ'
             l.rotation_euler = (-(op if up > 0 else -op * 1.75), s * (-.30 if up > 0 else -.20), 0)
-        move_strands(neck_fur, wind(W['neck']['P'], p['wind']))
+        if full:
+            body(p)
+        else:
+            move_strands(neck_fur, wind(W['neck']['P'], p['wind']))
 
     return apply

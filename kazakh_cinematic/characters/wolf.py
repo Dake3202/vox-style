@@ -169,7 +169,7 @@ def part_groom(name, v, f, n, rng):
                  density=lambda c: 1 + 1.3 * (c[:, 1] < -.2))
 
 
-def build(quality=1.0, seed=7, scar=True):
+def build(quality=1.0, seed=7, scar=True, only=None):
     """Return {part: dict(v, f, P, root, tip)} in rest pose."""
     rng = np.random.default_rng(seed)
     out = {}
@@ -180,6 +180,8 @@ def build(quality=1.0, seed=7, scar=True):
         'ear': (ear_fn, (-.26, -.2, -.1), (.26, .2, .6), .011, 18000),
     }
     for name, (fn, lo, hi, st, n) in spec.items():
+        if only and name not in only:
+            continue
         v, f = sdf.mesh(fn, lo, hi, st)
         P, r = part_groom(name, v, f, int(n * quality), rng)
         base, tip = coat(r, name)

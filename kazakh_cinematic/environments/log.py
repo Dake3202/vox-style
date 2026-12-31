@@ -1,6 +1,20 @@
 """Fallen trunk with cracked bark, a gnawed notch and flying wood chips (Blender objects)."""
 import numpy as np
+from scipy.spatial import cKDTree
 from rigs.kit import add, bpy, material, mesh
+
+
+def plates(u, th, rng):
+    """Bark plates split by deep cracks: distance to the edge of stretched, jittered cells, and one tone per cell."""
+    n, gap = 15, 1.15                                          # plates around the trunk, plate length in radii
+    rows = int(np.ceil(u.max() / gap)) + 4
+    c = np.array([((i + .5 * (j % 2) + rng.uniform(-.36, .36)) * 2 * np.pi / n, (j - 1.5 + rng.uniform(-.42, .42)) * gap) for j in range(rows) for i in range(n)])
+    tone = rng.random(len(c)); sq = 2 * np.pi / n / gap * 1.05
+    pts = np.concatenate([(c + [o, 0]) * [1, sq] for o in (-2 * np.pi, 0, 2 * np.pi)])
+    w = th + .10 * np.sin(u * 2.3 + 2 * np.sin(th * 3)) + .045 * np.sin(u * 6.7 + th * 8); h = u + .10 * np.sin(th * 9 + u) + .05 * np.sin(th * 21 + 3 * u)
+    d, i = cKDTree(pts).query(np.stack([w.ravel(), h.ravel() * sq], 1), k=2)
+    e = np.clip((d[:, 1] - d[:, 0]) / .13, 0, 1).reshape(u.shape)
+    return e * e * (3 - 2 * e), tone[i[:, 0] % len(c)].reshape(u.shape)
 
 
 def trunk(a, b, r, notch=None, seed=6, name='log', snapped=0.):
@@ -10,14 +24,18 @@ def trunk(a, b, r, notch=None, seed=6, name='log', snapped=0.):
     a, b = np.array(a, float), np.array(b, float)
     L = np.linalg.norm(b - a); ax = (b - a) / L
     e1 = np.cross(ax, [0, 1., 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(ax, e1)
-    ns, nt = int(max(L / r * 60, 160)), 260
+    ns, nt = int(max(L / r * 60, 160)), 420
     s, th = np.meshgrid(np.linspace(0, L, ns), np.linspace(0, 2 * np.pi, nt, endpoint=False), indexing='ij')
     u = s / r
     ph = rng.uniform(0, 6, 8)
-    warp = .5 * np.sin(u * .9 + ph[0]) + .3 * np.sin(u * 2.3 + ph[1])
-    ridge = np.abs(np.sin(th * 7 + warp * 3 + 1.6 * np.sin(th * 2 + u * 1.1) + 1.1 * np.sin(u * 3.1 + ph[2]))) ** .6 * (.7 + .3 * np.sin(u * 5.3 + 4 * np.sin(th * 3 + ph[3])))
-    R = r * (.90 + .12 * ridge + .05 * np.sin(u * .7 + ph[4]) + .03 * np.sin(th * 2 + u * .5) + .007 * rng.normal(0, 1, s.shape))
-    bark = np.stack([.030 + .040 * ridge, .019 + .026 * ridge, .013 + .017 * ridge], -1)
+    crack, tone = plates(u, th, rng)
+    grain = np.sin(th * 61 + 2.2 * np.sin(u * 1.7 + ph[2]) + 1.3 * np.sin(th * 9 + u * 2.1)) * .5 + .5          # fibres running up each plate
+    rough = .5 + .5 * np.sin(u * 7.1 + 3 * np.sin(th * 5 + ph[3])) * np.sin(th * 13 + 2 * np.sin(u * 3.3))
+    R = r * (.875 + .105 * crack + .020 * tone * crack + .010 * grain * crack + .012 * rough + .05 * np.sin(u * .7 + ph[4]) + .035 * np.sin(th * 2 + u * .35 + ph[5]) + .005 * rng.normal(0, 1, s.shape))
+    if abs(ax[2]) > .8:                                       # a standing tree spreads into its roots
+        R = R + r * np.exp(-u / .75) * (.34 + .26 * np.sin(th * 5 + ph[6]) + .10 * np.sin(th * 3 + ph[7]))
+    k = (crack * (.55 + .30 * tone + .22 * grain))[..., None]
+    bark = np.array([.010, .0075, .006]) * (1 - k) + (np.array([.105, .080, .060]) * (1 - .35 * tone[..., None]) + np.array([.012, .016, .010]) * rough[..., None]) * k
     if notch:
         at, depth, width, ang = notch
         d = np.hypot((s - at * L) / width, np.angle(np.exp(1j * (th - ang))) * r / (width * .9))

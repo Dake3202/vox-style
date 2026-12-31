@@ -81,7 +81,7 @@ def raised(root, look, quality, thick):
     R = _built[key] = _built.get(key) or hare_body.build(look, quality)
     arms = []
     for s in (-1, 1):
-        a = add('arm', None, root); a.location, a.scale = (s * .17, .02, -.40), (1.25,) * 3
+        a = add('arm', None, root); a.location, a.scale = (s * .15, .02, -.50), (1.60, 1.60, 1.12)
         e = add('elbow', None, a); e.location = hare_body.FRONT['upper']
         h = add('wrist', None, e); h.location = hare_body.FRONT['lower']
         for part, o in (('front_upper', a), ('front_lower', e), ('front_foot', h)):
@@ -99,12 +99,6 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
     """`thick` widens strands so distant, sparser hares keep full coats."""
     key = (look, quality, seed, back, arms)
     B = _built[key] = _built.get(key) or H.build(look, quality, seed, back, not arms)
-    S = hare_body.short if full else hare_body.bluff       # every head part follows the reshaped muzzle
-    B = {k: dict(o) for k, o in B.items()}
-    for k in ('head', 'jaw'):
-        B[k]['v'], B[k]['P'] = S(B[k]['v']), S(B[k]['P']).astype('f')
-    at = lambda *q: tuple(S(np.array(q, float)))
-    g_ = .74 if full else .78
     L = H.LOOKS[look]
     root = add(name, None); head = add(name + '_head', None, root); jaw = add(name + '_jaw', None, head)
     if full:
@@ -121,31 +115,35 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
     h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); h(strands('head_fur', B['head'], head, .0017 * thick))
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
     j(mesh('jaw', B['jaw']['v'], B['jaw']['f'], RSKIN, jaw)); j(strands('jaw_fur', B['jaw'], jaw, .0016 * thick))
-    h(ball('nose', at(0, -.432, -.036), .024, HNOSE, head, (1.15, .55, .72), 24))
-    h(ball('palate', at(0, -.22, -.112), .05, GUM, head, (.95, 3.0 * g_, .30)))
-    j(ball('gum', at(0, -.20, -.138), .05, GUM, jaw, (.90, 2.8 * g_, .30)))
-    j(ball('tongue', at(0, -.20, -.126), .05, TONGUE, jaw, (.62, 2.6 * g_, .28)))
+    h(mesh('nose', B['nose']['v'], B['nose']['f'], HNOSE, head))
+    h(ball('palate', (0, -.255, H.LIPS + .004), .05, GUM, head, (.95, 1.9, .16)))
+    j(ball('gum', (0, -.245, H.LIPS - .006), .05, GUM, jaw, (.72, 1.7, .16)))
+    j(ball('tongue', (0, -.240, H.LIPS - .001), .05, TONGUE, jaw, (.50, 1.55, .17)))
     for s in (-1, 1):
-        h(ball('incisor', at(s * .0115, -.400, -.122), .0115, TOOTH, head, (.92, .45, 1.45), 20))
-        j(ball('incisor', at(s * .0095, -.345, -.122), .0095, TOOTH, jaw, (.92, .45, 1.4), 20))
-        h(ball('nostril', at(s * .012, -.441, -.040), .0055, PUPIL, head, (1, .5, .8), 12))
+        h(ball('incisor', (s * .0095, -.341, H.LIPS - .004), .0095, TOOTH, head, (.95, .45, 1.45), 20))
+        j(ball('incisor', (s * .0080, -.305, H.LIPS - .002), .0080, TOOTH, jaw, (.95, .45, 1.2), 20))
     rng = np.random.default_rng(seed)
     q = np.linspace(0, 1, K)[:, None]
-    wh = np.array([np.array([s * rng.uniform(.055, .08), rng.uniform(-.40, -.35), rng.uniform(-.09, -.06)])
+    wh = np.array([np.array([s * rng.uniform(.045, .062), rng.uniform(-.345, -.305), rng.uniform(-.085, -.055)])
                    + np.array([s, rng.uniform(-.25, .35), rng.uniform(-.35, .22)]) * rng.uniform(.18, .34) * q + np.array([0, 0, -.06]) * q ** 2
                    for s in (-1, 1) for _ in range(9)], 'f')
-    wh = wh + (S(wh[:, :1]) - wh[:, :1]).astype('f')
     h(strands('whiskers', dict(P=wh, base=np.full((18, 3), .10), tip=np.full((18, 3), .42)), head, .0009))
     eyes, lids, ears, glints = [], [], [], []
     for s in (-1, 1):
         g = add('eye', None, head); g.matrix_parent_inverse = Matrix.Translation(-PIV); g.location = H.EYE * [s, 1, 1]
         gaze = add('gaze', None, g)
-        eyeball('eye', (0, 0, 0), H.EYE_R, (s * .42, -1, 0), .82, .33, *L['iris'], gaze)
+        eyeball('eye', (0, 0, 0), H.EYE_R, (s * .42, -1, 0), .92, .46, *L['iris'], gaze)
         d = np.array([s * .42 + .22, -1., .36]); glints.append(ball('glint', d / np.linalg.norm(d) * H.EYE_R, .0052, GLINT, g, seg=16))
         lids.append(Lid(H.EYE_R * 1.065, s, L['lid'], g)); eyes.append(gaze)
         e = add('ear', None, head); e.matrix_parent_inverse = Matrix.Translation(-PIV)
         mesh('ear', B['ear']['v'], B['ear']['f'], RSKIN, e); strands('ear_fur', B['ear'], e, .0024 * thick)
         ears.append((e, s))
+
+    brows = []
+    for s in (-1, 1):
+        k = np.sign(B['brow']['P'][:, 0, 0]) == s; c = H.BROW * [s, 1, 1]
+        g = add('brow', None, head); g.matrix_parent_inverse = Matrix.Translation(-PIV); g.location = c
+        strands('brow_fur', dict(P=(B['brow']['P'][k] - c).astype('f'), base=B['brow']['base'][k], tip=B['brow']['tip'][k]), g, .0016 * thick); brows.append((g, s))
 
     # tears run from the lower lid down the cheek; the path lies on the sculpted face
     hv = B['head']['v'][B['head']['v'][:, 1] < .05]
@@ -160,7 +158,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
 
     def apply(p):
         root.location, root.rotation_euler, root.scale = p['at'], (p.get('lean', 0), 0, p['turn']), (p['size'],) * 3
-        head.location = PIV
+        head.location, head.scale = PIV, (1.12,) * 3
         head.rotation_euler = (-p['pitch'], p['roll'], p['yaw'])
         jaw.location, jaw.rotation_euler = Vector(H.HINGE), (p['jaw'], 0, 0)
         for g in eyes:
@@ -176,11 +174,14 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
             o.location = [np.interp(u, np.arange(24), path[s][:, i]) for i in range(3)]
             g_ = min(max(k, 0) / .35, 1)
             o.scale = (g_ * .80, g_ * .75, g_ * (1. + .35 * min(max(k - .35, 0) * 3, 1)))
+        for g, s in brows:                           # frown > 0 lowers the inner ends, < 0 lifts them in sorrow
+            f_ = max(min(p['frown'], .55), -.45)
+            g.rotation_euler = (0, -s * .9 * f_, 0); g.location.z = H.BROW[2] - .016 * max(f_, 0) + .010 * max(p['open'] - .9, 0)
         for l in lids:
             l.set(.98, p['open'] * .56, p['frown'])
         for (e, s), (back, out) in zip(ears, p['ears']):
             lean = Euler((-back, s * out, 0)).to_matrix().to_4x4()
-            e.matrix_basis = Matrix.Translation((s * .085, .055, .215)) @ lean @ Matrix.Rotation(math.pi + s * .30, 4, 'Z') @ Matrix.Scale(.80, 4)
+            e.matrix_basis = Matrix.Translation((s * .075, .050, .185)) @ lean @ Matrix.Rotation(math.pi + s * .30, 4, 'Z') @ Matrix.Scale(.80, 4)
         if arms:
             wave(p['arms'])
         if full:

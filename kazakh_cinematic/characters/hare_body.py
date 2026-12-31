@@ -10,27 +10,12 @@ FRONT = dict(at=np.array([.115, .40, -.36]), upper=np.array([0, .08, -.32]), low
 HIND = dict(at=np.array([.165, 1.06, -.26]), upper=np.array([0, -.27, -.32]), lower=np.array([0, .36, -.33]), foot=np.array([0, -.05, -.13]))
 
 
-def short(p):
-    """Warp head points of a running hare: a shorter muzzle for profile views."""
-    q = np.array(p, float); y = q[..., 1]
-    q[..., 1] = np.where(y < -.20, -.20 + (y + .20) * .70, y)
-    return q
-
-
-def bluff(p):
-    """Warp head points of a sitting hare: a blunter, deeper muzzle, so the profile never reads as a bill."""
-    q = np.array(p, float); y = q[..., 1].copy()
-    q[..., 1] = np.where(y < -.20, -.20 + (y + .20) * .74, y)
-    q[..., 2] = -.05 + (q[..., 2] + .05) * (1 + .24 * smooth(-y, .18, .34))
-    return q
-
-
 def torso_fn(p):
     q = p.copy(); q[..., 0] = np.abs(q[..., 0])
-    d = sdf.capsule(q, (0, .06, .01), (0, .38, -.18), .165, .215)
-    d = sdf.union(d, sdf.ellipsoid(q, (0, .48, -.24), (.225, .34, .245)), .10)
-    d = sdf.union(d, sdf.ellipsoid(q, (0, .95, -.15), (.235, .43, .255)), .16)
-    d = sdf.union(d, sdf.ellipsoid(q, (.140, 1.06, -.22), (.120, .23, .20)), .08)
+    d = sdf.capsule(q, (0, .05, .00), (0, .38, -.18), .118, .180)
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .50, -.22), (.190, .33, .225)), .12)
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .97, -.13), (.195, .42, .215)), .16)
+    d = sdf.union(d, sdf.ellipsoid(q, (.120, 1.08, -.20), (.110, .23, .20)), .08)
     return sdf.union(d, sdf.ellipsoid(q, (0, 1.42, -.06), (.075, .105, .090)), .05)
 
 

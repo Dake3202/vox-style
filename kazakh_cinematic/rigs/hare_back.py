@@ -17,7 +17,7 @@ def make(quality=1.):
             mesh('hear', R['ear']['v'], R['ear']['f'], RSKIN, e); strands('hearf', R['ear'], e, .0028)
             es.append((e, s))
             c = (s * .184, .117, .063)
-            eyeball('heye', c, .056, (s * 1, -.22, .16), 1.0, .40, (.50, .085, .035), (.20, .026, .012), g)
+            eyeball('heye', c, .056, (s * 1, -.22, .16), 1.0, .40, (.40, .125, .040), (.14, .034, .014), g)
             eyelid(c, .0600, (s * 1, -.38, .02), 1.12, .56, g, tilt=s * .30)
             d = np.array([s * 1, -.30, .30]); ball('glint', np.array(c) + d / np.linalg.norm(d) * .0555, .0046, GLINT, g, seg=16)
         rw = np.random.default_rng(8)

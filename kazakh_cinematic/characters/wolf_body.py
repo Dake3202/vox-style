@@ -63,7 +63,7 @@ def paint(root, w):
     return DARK * (1 - w) + (CHAR * .4 + GREY * .6) * w, CHAR * 1.15 * (1 - w) + PALE * .8 * w
 
 
-def build(quality=1., seed=17):
+def build(quality=1., seed=17, torso_fn=torso_fn):
     rng = np.random.default_rng(seed)
     out = {}
     v, f = sdf.mesh(torso_fn, (-.95, -.25, -1.45), (.95, 5.1, 1.05), .045)

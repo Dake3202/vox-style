@@ -52,11 +52,13 @@ def puffs(t, p):
         k = shot.MOUTH[min(int(t0 * shot.FPS), len(shot.MOUTH) - 1)]
         if not 0 < a < 1.7 or k < .12:
             continue
+        side = getattr(shot, 'BREATH_DIR', side)    # walking in profile: always ahead of the muzzle
+        long = .60 if hasattr(shot, 'BREATH_DIR') else 1.
         r = h * (.030 + .075 * a) * r0
         if drift:
             side, r, k = drift, r * 2.2, k * .55
-        cx, cy = mx + side * h * (.05 + .15 * a * sp), my + h * (.02 + .02 * a - .06 * a * a)
-        out += np.exp(-(((xx - cx) ** 2 + ((yy - cy) * 1.25) ** 2) / (r * r))) * k * np.clip(a * 6, 0, 1) * (1 - a / 1.7) ** 1.4
+        cx, cy = mx + side * h * (.018 + .16 * a * sp), my + h * (.02 + .02 * a - .06 * a * a)
+        out += np.exp(-((((xx - cx) * long) ** 2 + ((yy - cy) * 1.25) ** 2) / (r * r))) * k * (.25 + .75 * long) * np.clip(a * 6, 0, 1) * (1 - a / 1.7) ** 1.4
     return out
 
 

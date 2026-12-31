@@ -47,9 +47,15 @@ def pan(t):
     return 62 * (.55 * (walk_x(t) + 2.05))
 
 
+BREATH_DIR = 1
+_LIPS = ([0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88], [.478, .47, .46, .49, .51, .49, .50, .53, .52, .51, .52, .52],
+         [.475, .50, .52, .53, .555, .57, .55, .52, .54, .55, .56, .57])      # frame, y, x of the lips on screen
+
+
 def mouth_px(p):
     w, h = SIZE
-    return w * .57, h * .50
+    f = p['t'] * FPS
+    return w * np.interp(f, *_LIPS[::2]), h * np.interp(f, *_LIPS[:2])
 
 
 def stage(quality):

@@ -19,7 +19,7 @@ def carving(nx, nz, w, h):
     from PIL import Image, ImageDraw, ImageFont
     from scipy.ndimage import distance_transform_edt, gaussian_filter
     im = Image.new('L', (nx, nz), 0); d = ImageDraw.Draw(im)
-    size = int(nz * .225); f = ImageFont.truetype(FONT, size)
+    size = int(nz * .185); f = ImageFont.truetype(FONT, size)
     gap = size * .07; ws = [d.textlength(c, font=f) for c in TITLE]
     x = (nx - sum(ws) - gap * (len(TITLE) - 1)) / 2
     for c, k in zip(TITLE, ws):

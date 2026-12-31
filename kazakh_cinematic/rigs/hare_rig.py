@@ -31,7 +31,8 @@ class Lid:
         a = lim + (2.5 - lim) * self.q
         w = (np.cos(a)[:, None] * self.f + np.sin(a)[:, None] * self.s) * self.r
         self.o.data.vertices.foreach_set('co', w.astype('f').ravel())
-        k = np.clip((a - lim) / np.where(np.sin(self.th) > 0, .30, .16), 0, 1)[:, None] ** 2
+        near = .12 + .88 * min(max(high, 0) / .35, 1)              # a closed lid keeps only a thin lash line
+        k = np.clip((a - lim) / (np.where(np.sin(self.th) > 0, .30, .16) * near), 0, 1)[:, None] ** 2
         c = np.concatenate([np.array([.006, .004, .003]) * (1 - k) + self.color * k, np.ones((len(w), 1))], 1)
         self.o.data.attributes['col'].data.foreach_set('color', c.astype('f').ravel())
         self.o.data.update()

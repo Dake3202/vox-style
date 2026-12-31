@@ -7,6 +7,7 @@ from .shot03 import GROUND
 DUR = 3.0
 BACKDROP = dict(seed=41, moon=(.40, .19), moon_r=.125)
 MOUTH = [0] * 999
+FOG = (.030, .105, .118)
 _r = np.random.default_rng(5)
 ROW = [dict(x=-3.7 + .82 * i + _r.uniform(-.06, .06), y=-2.0 + _r.uniform(-.12, .12), size=s, look=k, turn=_r.uniform(-.25, .25), ph=_r.uniform(0, 6))
        for i, (s, k) in enumerate([(.74, 'elder'), (.55, 'young'), (.70, 'young'), (.76, 'elder'), (.74, 'young'), (.75, 'elder'), (.56, 'young'), (.73, 'young'), (.77, 'elder'), (.70, 'young')])]
@@ -43,12 +44,13 @@ def stage(quality):
     bpy.data.objects['prey'].parent = bpy.data.objects['ctl_head']
     hares = [hare_rig.make(f'hare{i}', h['look'], quality * .26, 21 if h['look'] == 'young' else 33, 1.9) for i, h in enumerate(ROW)]
     ground.make(GROUND, -9, 11, [(-5.6, -2.7, 8000, .55, .010), (-2.7, 1.2, 9000, .32, .009), (1.2, 6.5, 10000, .40, .012)])
-    drift = kit.mist(-9, 11, GROUND, 1.9, np.linspace(1.2, 6.6, 12), .22, (.030, .105, .118))
+    drift = kit.mist(-9, 11, GROUND, 1.9, np.linspace(7.4, 8.4, 5), .24, FOG)
     kit.lamp('moon_rim', 'AREA', 5200, (1, .58, .26), (-1.5, 7.5, 4.6), (1, 1, -.4), 1.8)
     kit.lamp('moon_top', 'AREA', 1500, (1, .66, .36), (-4.0, 4.5, 4.5), (-1, 0, -.4), 1.8)
     kit.lamp('teal_fill', 'AREA', 560, (.45, .72, .80), (-4.0, -7.5, 3.0), (0, 0, -.8), 5)
     kit.lamp('face_key', 'AREA', 170, (.95, .82, .70), (3.6, -7.5, 1.6), (-.4, -2, -1.4), 2.0)
     kit.world((.03, .09, .11), .40)
+    kit.depth_fog(-.6, 8.6, FOG, .93)
     cam = kit.camera(50, 5.6)
 
     def apply(p):

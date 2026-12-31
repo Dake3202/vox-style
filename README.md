@@ -13,6 +13,7 @@ Fast-cut, Vox-style explainer videos about Astana and Shymkent, in Kazakh. They 
 | `qantar/qantar_9x16.mp4`, `qantar/cover.png` | 1080×1920, hand-drawn cartoon: five steps for the first day of the year, with a cover image | 38 s |
 | `tungi/tungi_9x16.mp4`, `tungi/cover.png` | 1080×1920, paper collage: what happens after midnight on New Year's Eve; music and effects only, no voiceover | 39.6 s |
 | `maqsat/maqsat_9x16.mp4`, `maqsat/cover.png` | 1080×1920, paper collage: why goals die before February and what to do instead; music and effects only, no voiceover | 35 s |
+| `derek/derek_9x16.mp4`, `derek/cover.png` | 1080×1920, paper collage: five facts about New Year around the world; music and effects only, no voiceover | 35 s |
 
 ## Build
 
@@ -29,6 +30,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./qantar/build.sh     # 1 January cartoon and its cover
 ./tungi/build.sh      # after-midnight collage and its cover
 ./maqsat/build.sh     # goals collage and its cover
+./derek/build.sh      # New Year facts collage and its cover
 ```
 
 The videos and intermediate files are not committed.
@@ -49,6 +51,7 @@ The videos and intermediate files are not committed.
 - `qantar/`: the 1 January cartoon, same layout as `zhanazhyl/`; adds camera drift, shifting scene changes and `cover()` for the cover image
 - `tungi/`: the after-midnight collage; `prep.py` cuts out the photos, `audio.py` mixes music and effects, and cuts follow the music's 100 bpm beat
 - `maqsat/`: the goals collage, same layout as `tungi/`, whose textures and helpers it uses; animal photos come from `qyshu/img/` and `tungi/img/`. The 66-day average (18 to 254) is from [Lally et al., UCL](https://www.ucl.ac.uk/news/2009/aug/how-long-does-it-take-form-habit)
+- `derek/`: the New Year facts collage, same layout; `prep.py` draws the map from `data/`, photos come from `tungi/img/`. Times are for Kazakhstan (UTC+5)
 
 ## Credits
 

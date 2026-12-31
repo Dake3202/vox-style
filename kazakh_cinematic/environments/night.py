@@ -55,8 +55,8 @@ def build(w, h, seed=11, moon=(.715, .33), moon_r=.235):
     sky = lin('#07161B') * (1 - v) + lin('#1F4A4C') * v
     cx, cy, R = (moon[0] * w + (W - w) / 2), (moon[1] * h + (H - h) / 2), moon_r * h
     r = np.hypot(xx - cx, yy - cy)
-    glow = np.exp(-np.maximum(r - R, 0) / (R * .55))[..., None]
-    sky = sky + glow * lin('#A68051') * .42
+    glow = np.exp(-np.maximum(r - R, 0) / min(R * .55, .13 * h))[..., None]
+    sky = sky + glow * lin('#A68051') * .42 * min(1, .235 / moon_r) ** 2
     stars = np.zeros((H, W)); k = rng.integers(0, W * H, 260); stars.flat[k] = rng.random(260) ** 3 * 2.2
     sky += gaussian_filter(stars, .65)[..., None] * (v < .55)
     disc = np.clip((R - r) + .5, 0, 1)

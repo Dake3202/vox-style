@@ -13,6 +13,8 @@ def slim(p):
     q[..., 0] *= .90 - .20 * smooth(-q[..., 1], .30, .85)
     y = q[..., 1]
     q[..., 1] = np.where(y < -.46, -.46 + (y + .46) * .78, y)
+    z = q[..., 2]                                             # a thin lower jaw instead of the wolf's heavy one
+    q[..., 2] = np.where(z < -.30, -.30 + (z + .30) * (1 - .74 * smooth(-y, .05, .40)), z)
     return q
 
 
@@ -34,7 +36,7 @@ def build(quality=1., seed=7):
     for part in ('head', 'jaw'):
         o = out[part]; r = o['P'][:, 0].copy(); x, y, z = np.abs(r[:, 0]), r[:, 1], r[:, 2]
         if part == 'jaw':
-            w, k = np.full(len(r), 1.), 0.
+            w, k = smooth(-y, .62, .92), .35 * (1 - smooth(-y, .55, .85))     # only the chin is white; the rest melts into the throat
         else:
             w = smooth(x, .10, .19) * smooth(-z, -.03, .10) + smooth(-z, .16, .22)
             k = .55 * np.exp(-((x - .17) / .045) ** 2 - ((z - .02) / .06) ** 2) * (y < -.35)          # dark line from eye to muzzle
@@ -42,12 +44,18 @@ def build(quality=1., seed=7):
         if part == 'head':                                    # shorter cheek ruff, no mane between the ears
             L = (.80 - .35 * smooth(z, .1, .3) * smooth(y, -.1, .3))[:, None, None]
             o['P'] = o['P'][:, :1] + (o['P'] - o['P'][:, :1]) * L
+        else:                                                 # the chin wears real fur, not down
+            o['P'] = o['P'][:, :1] + (o['P'] - o['P'][:, :1]) * (1 + .9 * smooth(-y, .4, .8))[:, None, None]
+            for a in ('P', 'v'):                              # narrow, so the lips cover it from the side
+                q = np.array(o[a], float); q[..., 0] *= .74; o[a] = q
         o['P'], o['v'] = slim(o['P']).astype('f'), slim(o['v'])
     o = out['ear']; r = o['P'][:, 0]
     inner = (r[:, 1] < 0) & (np.abs(r[:, 0]) < .13)
     o['base'], o['tip'] = paint(np.where(inner, .8, 0), np.where(inner, 0, smooth(r[:, 2], .10, .30)))
     for k in ('P', 'v'):
-        o[k] = np.asarray(o[k] * [1.0, 1.0, 1.32], 'f')
+        q = np.asarray(o[k], float) * [.92, 1.0, 1.32]
+        q[..., 0] *= .55 + .45 * smooth(q[..., 2], -.10, .16)    # the base tucks into the skull
+        o[k] = q.astype('f')
     return out
 
 

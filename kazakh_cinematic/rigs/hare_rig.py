@@ -99,13 +99,12 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
     """`thick` widens strands so distant, sparser hares keep full coats."""
     key = (look, quality, seed, back, arms)
     B = _built[key] = _built.get(key) or H.build(look, quality, seed, back, not arms)
-    S = hare_body.short if full else np.array              # head parts of a runner follow its shorter muzzle
-    if full:
-        B = {k: dict(o) for k, o in B.items()}
-        for k in ('head', 'jaw'):
-            B[k]['v'], B[k]['P'] = S(B[k]['v']), S(B[k]['P']).astype('f')
+    S = hare_body.short if full else hare_body.bluff       # every head part follows the reshaped muzzle
+    B = {k: dict(o) for k, o in B.items()}
+    for k in ('head', 'jaw'):
+        B[k]['v'], B[k]['P'] = S(B[k]['v']), S(B[k]['P']).astype('f')
     at = lambda *q: tuple(S(np.array(q, float)))
-    g_ = .74 if full else 1
+    g_ = .74 if full else .78
     L = H.LOOKS[look]
     root = add(name, None); head = add(name + '_head', None, root); jaw = add(name + '_jaw', None, head)
     if full:
@@ -157,6 +156,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
         y = np.convolve(np.pad(y, 2, 'edge'), np.ones(5) / 5, 'valid') - .007
         path[s] = np.stack([s * x, y, z], 1)
     drops = [(h(ball('tear', (0, 0, 0), .0118, TEAR, head, seg=24)), s, d) for s in (-1, 1) for d in (0., .55)]
+    shine = [ball('shine', (.0030, -.0112, .0045), .0024, GLINT, o, seg=12) for o, _, _ in drops]
 
     def apply(p):
         root.location, root.rotation_euler, root.scale = p['at'], (p.get('lean', 0), 0, p['turn']), (p['size'],) * 3
@@ -170,10 +170,12 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
         for o, s, d in drops:                        # p['tears']: 0 none, then each drop swells, breaks loose and runs
             k = p.get('tears', 0) - d
             o.hide_render = not 0 < k < 1.3
+            for c in o.children:
+                c.hide_render = o.hide_render
             u = np.clip((k - .35) / .95, 0, 1) ** 1.6 * 23
             o.location = [np.interp(u, np.arange(24), path[s][:, i]) for i in range(3)]
             g_ = min(max(k, 0) / .35, 1)
-            o.scale = (g_ * .85, g_ * .6, g_ * (1.1 + .9 * min(max(k - .35, 0) * 3, 1)))
+            o.scale = (g_ * .80, g_ * .75, g_ * (1. + .35 * min(max(k - .35, 0) * 3, 1)))
         for l in lids:
             l.set(.98, p['open'] * .56, p['frown'])
         for (e, s), (back, out) in zip(ears, p['ears']):

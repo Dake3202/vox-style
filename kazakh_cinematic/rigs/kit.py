@@ -70,8 +70,17 @@ GUM = material('gum', (.055, .012, .014), .3, coat=.4)
 TOOTH = material('tooth', (.50, .42, .29), .32, coat=.25)
 TONGUE = material('tongue', (.20, .04, .045), .3, coat=.5)
 AMBER = material('iris', (1, .52, .045), .25, emit=.62)
-TEAR = material('tear', (.9, .95, 1), .03, coat=1)
-TEAR.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = .92
+def _water():
+    """Tear film: the fur shows through, only the rim and highlights are drawn (refraction read as a grey bead)."""
+    m = material('tear', (1, 1, 1), .05); n = m.node_tree.nodes; L = m.node_tree.links
+    fres, clear, gloss, mix = (n.new(k) for k in ('ShaderNodeFresnel', 'ShaderNodeBsdfTransparent', 'ShaderNodeEmission', 'ShaderNodeMixShader'))
+    fres.inputs['IOR'].default_value = 1.20; gloss.inputs['Color'].default_value = (.17, .21, .22, 1); clear.inputs['Color'].default_value = (.90, .92, .94, 1)
+    L.new(fres.outputs[0], mix.inputs[0]); L.new(clear.outputs[0], mix.inputs[1]); L.new(gloss.outputs[0], mix.inputs[2])
+    L.new(mix.outputs[0], next(x for x in n if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])
+    return m
+
+
+TEAR = _water()
 PUPIL = material('pupil', (.001, .001, .001), .15)
 EYE = material('eye', (1, 1, 1), .35, coat=1, emit=.10)
 EYE.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value = .04

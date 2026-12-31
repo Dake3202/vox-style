@@ -17,6 +17,14 @@ def short(p):
     return q
 
 
+def bluff(p):
+    """Warp head points of a sitting hare: a blunter, deeper muzzle, so the profile never reads as a bill."""
+    q = np.array(p, float); y = q[..., 1].copy()
+    q[..., 1] = np.where(y < -.20, -.20 + (y + .20) * .74, y)
+    q[..., 2] = -.05 + (q[..., 2] + .05) * (1 + .24 * smooth(-y, .18, .34))
+    return q
+
+
 def torso_fn(p):
     q = p.copy(); q[..., 0] = np.abs(q[..., 0])
     d = sdf.capsule(q, (0, .06, .01), (0, .38, -.18), .165, .215)

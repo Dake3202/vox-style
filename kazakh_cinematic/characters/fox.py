@@ -11,6 +11,8 @@ def slim(p):
     """Warp points of head and jaw: the muzzle tapers, the skull narrows a little."""
     q = np.array(p, float)
     q[..., 0] *= .90 - .20 * smooth(-q[..., 1], .30, .85)
+    y = q[..., 1]
+    q[..., 1] = np.where(y < -.46, -.46 + (y + .46) * .78, y)
     return q
 
 
@@ -58,9 +60,9 @@ def build_body(quality=1., seed=17):
     o['base'], o['tip'] = paint(w, .10 * (rng.random(len(r)) < .25))
     L = (.72 - .25 * smooth(r[:, 2], .25, .60) * (1 - tail) + .55 * tail)[:, None, None]
     o['P'] = lithe(o['P'][:, :1] + (o['P'] - o['P'][:, :1]) * L).astype('f'); o['v'] = lithe(o['v'])
-    for part in ('front_upper', 'front_foot', 'hind_upper', 'hind_foot'):
+    for part in ('front_upper', 'front_lower', 'front_foot', 'hind_upper', 'hind_lower', 'hind_foot'):
         o = out[part]; r = o['P'][:, 0]
-        k = np.ones(len(r)) if 'foot' in part else smooth(-r[:, 2], .35, .75) * (1. if 'front' in part else .7)
+        k = np.ones(len(r)) if 'upper' not in part else smooth(-r[:, 2], .35, .75) * (1. if 'front' in part else .7)
         o['base'], o['tip'] = paint(np.zeros(len(r)), k)
         for a in ('P', 'v'):
             o[a] = np.asarray(o[a] * [.72, .80 if 'upper' in part else 1., 1.], 'f')

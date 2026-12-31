@@ -49,22 +49,28 @@ def runner(root, look, quality, thick):
     legs = []
     for kind, L, off in (('front', hare_body.FRONT, 0.), ('hind', hare_body.HIND, .42)):
         for s in (-1, 1):
-            hip = add('hip', None, root); knee = add('knee', None, hip)
-            hip.location, knee.location = L['at'] * [s, 1, 1], L['upper']
-            for part, o in ((f'{kind}_upper', hip), (f'{kind}_foot', knee)):
+            hip = add('hip', None, root); knee = add('knee', None, hip); ankle = add('ankle', None, knee)
+            hip.location, knee.location, ankle.location = L['at'] * [s, 1, 1], L['upper'], L['lower']
+            for part, o in ((f'{kind}_upper', hip), (f'{kind}_lower', knee), (f'{kind}_foot', ankle)):
                 mesh(part, R[part]['v'], R[part]['f'], RSKIN, o); strands(part + '_fur', R[part], o, .0020 * thick)
-            legs.append((hip, knee, off + (.045 if s > 0 else 0), kind))
+            # the pair lands one after the other, so all four legs read from the side
+            legs.append((hip, knee, ankle, off + ((.15 if kind == 'front' else .11) if s > 0 else 0), kind, s))
 
     def apply(p):
         a = p['stretch']
         torso.rotation_euler = (.10 * a * math.sin(2 * math.pi * p['run'] + .6), 0, 0)
-        for hip, knee, off, kind in legs:
+        for hip, knee, ankle, off, kind, s in legs:
             if p.get('walk'):                              # calm four-beat step instead of bounding
                 off = (0. if kind == 'front' else .30) + (.5 if hip.location.x > 0 else 0)
             u = 2 * math.pi * (p['run'] + off)
             sw, lift = math.cos(u), max(math.sin(u), 0) if kind == 'front' else max(-math.sin(u), 0)     # +1 reaching forward
+            if not p.get('walk') and (sw > 0) == (kind == 'hind'):
+                sw *= .50 if kind == 'hind' else .60          # gathered: the pairs pass close but never fold into one bundle
             hip.rotation_euler = (-(1.05 if kind == 'front' else .95) * a * sw, 0, 0)
             knee.rotation_euler = ((1.1 * lift - .25 * sw if kind == 'front' else -.55 * lift + .55 * sw) * a, 0, 0)
+            ankle.rotation_euler = ((.9 * lift if kind == 'front' else .85 * lift) * a - .55 * (hip.rotation_euler.x + knee.rotation_euler.x), 0, 0)
+            splay = .13 * (1 - a) * (1 if kind == 'hind' else .6)                 # at rest the far leg stands a little ahead
+            hip.rotation_euler.x -= splay * s; ankle.rotation_euler.x += splay * s
 
     return apply
 
@@ -77,7 +83,8 @@ def raised(root, look, quality, thick):
     for s in (-1, 1):
         a = add('arm', None, root); a.location, a.scale = (s * .17, .02, -.40), (1.25,) * 3
         e = add('elbow', None, a); e.location = hare_body.FRONT['upper']
-        for part, o in (('front_upper', a), ('front_foot', e)):
+        h = add('wrist', None, e); h.location = hare_body.FRONT['lower']
+        for part, o in (('front_upper', a), ('front_lower', e), ('front_foot', h)):
             mesh(part, R[part]['v'], R[part]['f'], RSKIN, o); strands(part + '_fur', R[part], o, .0020 * thick)
         arms.append((a, e, s))
 
@@ -90,8 +97,15 @@ def raised(root, look, quality, thick):
 
 def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms=False):
     """`thick` widens strands so distant, sparser hares keep full coats."""
-    key = (look, quality, seed, back)
-    B = _built[key] = _built.get(key) or H.build(look, quality, seed, back)
+    key = (look, quality, seed, back, arms)
+    B = _built[key] = _built.get(key) or H.build(look, quality, seed, back, not arms)
+    S = hare_body.short if full else np.array              # head parts of a runner follow its shorter muzzle
+    if full:
+        B = {k: dict(o) for k, o in B.items()}
+        for k in ('head', 'jaw'):
+            B[k]['v'], B[k]['P'] = S(B[k]['v']), S(B[k]['P']).astype('f')
+    at = lambda *q: tuple(S(np.array(q, float)))
+    g_ = .74 if full else 1
     L = H.LOOKS[look]
     root = add(name, None); head = add(name + '_head', None, root); jaw = add(name + '_jaw', None, head)
     if full:
@@ -108,19 +122,20 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
     h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); h(strands('head_fur', B['head'], head, .0017 * thick))
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
     j(mesh('jaw', B['jaw']['v'], B['jaw']['f'], RSKIN, jaw)); j(strands('jaw_fur', B['jaw'], jaw, .0016 * thick))
-    h(ball('nose', (0, -.432, -.036), .024, HNOSE, head, (1.15, .55, .72), 24))
-    h(ball('palate', (0, -.22, -.112), .05, GUM, head, (.95, 3.0, .30)))
-    j(ball('gum', (0, -.20, -.138), .05, GUM, jaw, (.90, 2.8, .30)))
-    j(ball('tongue', (0, -.20, -.126), .05, TONGUE, jaw, (.62, 2.6, .28)))
+    h(ball('nose', at(0, -.432, -.036), .024, HNOSE, head, (1.15, .55, .72), 24))
+    h(ball('palate', at(0, -.22, -.112), .05, GUM, head, (.95, 3.0 * g_, .30)))
+    j(ball('gum', at(0, -.20, -.138), .05, GUM, jaw, (.90, 2.8 * g_, .30)))
+    j(ball('tongue', at(0, -.20, -.126), .05, TONGUE, jaw, (.62, 2.6 * g_, .28)))
     for s in (-1, 1):
-        h(ball('incisor', (s * .0115, -.400, -.122), .0115, TOOTH, head, (.92, .45, 1.45), 20))
-        j(ball('incisor', (s * .0095, -.345, -.122), .0095, TOOTH, jaw, (.92, .45, 1.4), 20))
-        h(ball('nostril', (s * .012, -.441, -.040), .0055, PUPIL, head, (1, .5, .8), 12))
+        h(ball('incisor', at(s * .0115, -.400, -.122), .0115, TOOTH, head, (.92, .45, 1.45), 20))
+        j(ball('incisor', at(s * .0095, -.345, -.122), .0095, TOOTH, jaw, (.92, .45, 1.4), 20))
+        h(ball('nostril', at(s * .012, -.441, -.040), .0055, PUPIL, head, (1, .5, .8), 12))
     rng = np.random.default_rng(seed)
     q = np.linspace(0, 1, K)[:, None]
     wh = np.array([np.array([s * rng.uniform(.055, .08), rng.uniform(-.40, -.35), rng.uniform(-.09, -.06)])
                    + np.array([s, rng.uniform(-.25, .35), rng.uniform(-.35, .22)]) * rng.uniform(.18, .34) * q + np.array([0, 0, -.06]) * q ** 2
                    for s in (-1, 1) for _ in range(9)], 'f')
+    wh = wh + (S(wh[:, :1]) - wh[:, :1]).astype('f')
     h(strands('whiskers', dict(P=wh, base=np.full((18, 3), .10), tip=np.full((18, 3), .42)), head, .0009))
     eyes, lids, ears, glints = [], [], [], []
     for s in (-1, 1):

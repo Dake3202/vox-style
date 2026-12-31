@@ -17,7 +17,7 @@ def pose(t):
     g = 2.6 * t
     run = 1 - ease(t, 1.95, 2.35)
     hx = -5.6 + 6.0 * min(t, 1.95) + (ease(t, 1.95, 2.45) * .9 if t > 1.95 else 0)
-    hare = dict(at=(hx, -.05, GROUND + 1.08 * .95 + .08 + run * .12 * (.5 - .5 * math.cos(4 * math.pi * g + .4))), turn=math.pi / 2 - (math.pi + .1) * ease(t, 2.15, 2.75), size=.95, lean=.05 * run * math.sin(2 * math.pi * g),
+    hare = dict(at=(hx, -.05, GROUND + 1.08 * .95 + .08 + run * .12 * (.5 - .5 * math.cos(4 * math.pi * g + .4))), turn=math.pi / 2 - (math.pi + .1) * ease(t, 2.10, 3.0), size=.95, lean=.05 * run * math.sin(2 * math.pi * g),
                 run=g, stretch=run, yaw=0, pitch=.03 - .20 * ease(t, 2.6, 3.0), roll=0, jaw=.05, look_x=0, look_z=-.2 * ease(t, 2.6, 3.), open=.92, frown=.32,
                 ears=[(1.1 - .8 * ease(t, 2.4, 2.9), .14), (1.05 - .8 * ease(t, 2.4, 2.9), .16)], wind=None)
     w = 1.75 * min(t, BREAK) + .5 * max(t - BREAK, 0)
@@ -26,11 +26,11 @@ def pose(t):
     slip = .22 * ease(t, GRAB, GRAB + .35)
     hit = math.exp(-max(t - GRAB, 0) * 7) if t >= GRAB else 0
     x = x0 + (EDGE - .25 - (-11 + 6 * BREAK)) * (1.25 * q - .25 * q * q)
-    z = .10 * math.sin(2 * math.pi * 1.75 * t + .5) * (1 - q) + .55 * q - (.55 + 1.33) * q * q - slip + .10
+    z = (.06 * math.sin(2 * math.pi * 1.75 * t + .5) - .13) * (1 - q) + .55 * q - (.55 + 1.15) * q * q - slip + .10
     k = ease(q, .15, 1.) if q else 0.
-    wolf = dict(at=(x, .10, z), turn=math.pi / 2, tilt=TILT * k, size=1., walk=w, stride=.62 * (1 - .5 * k), gallop=1., breath=0, hold=k, legs=HANG,
-                head_at=(0, -.06, -.34 * (1 - k)), yaw=-.15, pitch=-.10 * (1 - k) - .62 * k + .10 * hit, roll=0, jaw=.12 + .30 * ease(t, BREAK, 2.3) - .15 * hit,
-                lid=.20 - .15 * k, gaze_x=.05, gaze_z=-.2 + .3 * k, ear_l=(0, .5), ear_r=(0, .5), wind=t * 2.2)
+    wolf = dict(at=(x, .10, z), turn=math.pi / 2, tilt=TILT * k, size=1., walk=w, stride=.62 * (1 - .5 * k), gallop=1., breath=0, hold=k, legs=HANG, paws=(1.05, .2),
+                head_at=(0, -.06, -.26 * (1 - k)), yaw=-.15, pitch=-.10 * (1 - k) - .62 * k + .10 * hit, roll=0, jaw=.12 + .30 * ease(t, BREAK, 2.3) - .15 * hit,
+                lid=.20 - .15 * k, gaze_x=.05, gaze_z=-.2 + .3 * k, ear_l=(0, .3), ear_r=(0, .36), wind=t * 2.2)
     return dict(hare=hare, wolf=wolf, t=t, fall=max(t - BREAK, 0), jolt=math.exp(-max(t - BREAK, 0) * 6) * (t >= BREAK) + hit, cam=ease(t, 1.6, 3.6))
 
 

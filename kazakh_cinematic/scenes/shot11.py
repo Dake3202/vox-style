@@ -22,9 +22,9 @@ def pose(t):
                 run=g, stretch=1., yaw=-.05, pitch=.03 * math.sin(2 * math.pi * g + 1), roll=0, jaw=.05, look_x=-.35, look_z=0, open=.92, frown=.30,
                 ears=[(1.12 + .10 * math.sin(4 * math.pi * g), .12), (1.05 + .10 * math.sin(4 * math.pi * g + .8), .14)], wind=None)
     lunge = .75 * ease(t, .2, .9) - .55 * ease(t, 1.0, 1.5) + .60 * ease(t, 1.45, 2.0) - .45 * ease(t, 2.1, 2.7)
-    wolf = dict(at=(x - 3.35 + lunge, .45, .10 * math.sin(2 * math.pi * w + .5)), turn=math.pi / 2, size=1., walk=w, stride=.62, gallop=1., breath=0,
-                head_at=(0, -.12 - .15 * snap, -.72 + .06 * math.sin(2 * math.pi * w)), yaw=-.22, pitch=-.10 + .10 * gape - .14 * snap, roll=.06 * snap,
-                jaw=.10 + .42 * gape - .12 * snap, lid=.22, gaze_x=.05, gaze_z=-.25, ear_l=(0, .55), ear_r=(0, .55), wind=t * 2.4)
+    wolf = dict(at=(x - 3.35 + lunge, .45, .06 * math.sin(2 * math.pi * w + .5) - .05), turn=math.pi / 2, size=1., walk=w, stride=.62, gallop=1., breath=0,
+                head_at=(0, -.12 - .15 * snap, -.50 + .06 * math.sin(2 * math.pi * w)), yaw=-.22, pitch=-.10 + .10 * gape - .14 * snap, roll=.06 * snap,
+                jaw=.10 + .42 * gape - .12 * snap, lid=.22, gaze_x=.05, gaze_z=-.25, ear_l=(0, .30), ear_r=(0, .36), wind=t * 2.4)
     return dict(hare=hare, wolf=wolf, x=x, t=t, cam=0.)
 
 

@@ -41,18 +41,30 @@ def jaw_fn(p):
     return sdf.carve(d, sdf.capsule(p, (0, -.08, -.105), (0, -.33, -.112), .058, .026), .012)
 
 
-def body_fn(p):
+def body_fn(p, forelegs=True):
     q = mirror(p)
     d = sdf.capsule(q, (0, .06, -.02), (0, .14, -.62), .165, .235)
-    d = sdf.union(d, sdf.ellipsoid(q, (0, .20, -.98), (.36, .40, .50)), .18)
-    return sdf.union(d, sdf.capsule(q, (.17, -.02, -.78), (.20, -.10, -1.5), .13, .09), .10)
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .24, -.98), (.32, .37, .50)), .18)
+    d = sdf.union(d, sdf.ellipsoid(q, (.235, .13, -1.14), (.125, .27, .26)), .05)          # haunch
+    d = sdf.union(d, sdf.capsule(q, (.27, .06, -1.42), (.275, -.24, -1.42), .062, .056), .03)
+    if forelegs:
+        d = sdf.union(d, sdf.capsule(q, (.115, .0, -.60), (.110, -.155, -1.34), .100, .056), .045)
+        d = sdf.union(d, sdf.ellipsoid(q, (.110, -.215, -1.41), (.064, .110, .046)), .03)
+    return d
+
+
+def limb(p):
+    """1 on the forelegs of a sitting hare, 0 elsewhere."""
+    k = np.clip((-p[:, 2] - .60) / .74, 0, 1)
+    d = np.hypot(np.abs(p[:, 0]) - .112, p[:, 1] + .155 * k)
+    return (1 - smooth(d, .075, .115)) * smooth(-p[:, 2], .72, .88)
 
 
 def eye_dist(p):
     return np.linalg.norm(p - np.stack([np.sign(p[:, 0]) * EYE[0], 0 * p[:, 1] + EYE[1], 0 * p[:, 2] + EYE[2]], 1), axis=1)
 
 
-def build(look, quality=1., seed=21, back=False):
+def build(look, quality=1., seed=21, back=False, forelegs=True):
     L = LOOKS[look]
     coat, pale = L['coat'], L['pale']
     rng = np.random.default_rng(seed)
@@ -84,11 +96,13 @@ def build(look, quality=1., seed=21, back=False):
                  lambda p: (.014 + .035 * smooth(p[:, 1], -.34, -.1)) * smooth(-p[:, 2], .118, .140) + .001, lambda p: np.full(len(p), .2), rng, clump=30)
     b, t = colour(r, np.full(len(r), .95))
     out['jaw'] = dict(v=v, f=f, P=P, base=b, tip=t)
-    v, f = sdf.mesh(body_fn, (-.62, -.45, -1.7), (.62, .75, .22), .026)
+    v, f = sdf.mesh(lambda p: body_fn(p, forelegs), (-.62, -.45, -1.7), (.62, .75, .22), .022)
     P, r = groom(v, f, int(90000 * quality), lambda p: np.stack([p[:, 0] * .7, .05 + 0 * p[:, 0], -1 + 0 * p[:, 0]], 1),
-                 lambda p: .075 + .075 * smooth(-p[:, 2], .1, .5), lambda p: np.full(len(p), .30), rng, clump=45, frizz=.10,
+                 lambda p: (.075 + .075 * smooth(-p[:, 2], .1, .5)) * (1 - .72 * np.maximum(limb(p), smooth(-p[:, 2], 1.32, 1.38))), lambda p: np.full(len(p), .30), rng, clump=45, frizz=.10,
                  density=lambda c: np.ones(len(c)) if back else (c[:, 1] < .5) * 1.)          # the back is bare unless a camera sees it
-    b, t = colour(r, .85 * smooth(-r[:, 1], -.02, .10) * (1 - smooth(np.abs(r[:, 0]), .05, .15)))
+    b, t = colour(r, np.maximum(.85 * smooth(-r[:, 1], -.02, .10) * (1 - smooth(np.abs(r[:, 0]), .05, .15)) * (1 - limb(r)), .45 * smooth(-r[:, 2], 1.30, 1.40)))
+    gap = (.55 * smooth(-r[:, 2], .85, 1.0) * (1 - limb(r)) * (np.abs(r[:, 0]) < .20) * (r[:, 1] < .15))[:, None]      # shade behind the forelegs
+    b, t = b * (1 - gap), t * (1 - gap)
     out['body'] = dict(v=v, f=f, P=P, base=b, tip=t)
     if back:
         v, f = sdf.mesh(lambda p: sdf.ellipsoid(p, (0, .60, -1.22), (.11, .12, .13)), (-.2, .4, -1.45), (.2, .8, -1.), .02)

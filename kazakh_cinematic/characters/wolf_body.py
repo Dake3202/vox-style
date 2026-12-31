@@ -5,35 +5,55 @@ from .fur import groom
 from .wolf import CHAR, DARK, GREY, PALE, smooth
 
 GROUND = -2.45
-# joint positions (x for the right side), segment by segment; feet end on GROUND
-FRONT = dict(at=np.array([.40, 1.42, -.55]), upper=np.array([0, .16, -.72]), lower=np.array([0, -.10, -.80]))
-HIND = dict(at=np.array([.36, 3.42, -.30]), upper=np.array([0, -.36, -.98]), lower=np.array([0, .46, -.80]))
+# joint positions (x for the right side): hip, knee (stifle / elbow) and ankle (hock / wrist); paws end on GROUND
+FRONT = dict(at=np.array([.37, 1.42, -.50]), upper=np.array([0, .20, -.60]), lower=np.array([0, -.12, -.88]), foot=np.array([0, -.07, -.32]))
+HIND = dict(at=np.array([.33, 3.30, -.22]), upper=np.array([0, -.34, -.80]), lower=np.array([0, .60, -.58]), foot=np.array([0, -.10, -.70]))
+
+
+def blunt(p):
+    """Warp head points for a full wolf: a shorter, deeper muzzle than the foreshortened bust needs."""
+    q = np.array(p, float)
+    y, z = q[..., 1].copy(), q[..., 2].copy()
+    k = smooth(-y, .35, .75)
+    q[..., 1] = np.where(y < -.46, -.46 + (y + .46) * .70, y)
+    q[..., 0] *= 1 + .10 * k
+    q[..., 2] = z + k * (.22 * np.clip(z + .22, 0, 1) + .20 * np.clip(z + .33, -1, 0))
+    s = smooth(-y, .70, 1.0) * (z < -.29)                                # the chin tapers and rounds
+    q[..., 2] += s * .45 * (-.30 - np.minimum(q[..., 2], -.30))
+    return q
 
 
 def torso_fn(p):
     q = p.copy(); q[..., 0] = np.abs(q[..., 0])
-    d = sdf.capsule(q, (0, .30, -.10), (0, 1.35, .16), .40, .62, (.92, 1, 1))
-    d = sdf.union(d, sdf.ellipsoid(q, (0, 1.50, -.20), (.60, .85, .88)), .25)
-    d = sdf.union(d, sdf.capsule(q, (0, 1.6, -.02), (0, 3.1, -.02), .66, .50, (.92, 1, 1)), .25)
-    d = sdf.union(d, sdf.ellipsoid(q, (0, 3.30, -.06), (.50, .60, .60)), .2)
-    d = sdf.union(d, sdf.ellipsoid(q, (.38, 1.42, -.28), (.26, .42, .58)), .15)      # shoulder blades
-    d = sdf.union(d, sdf.ellipsoid(q, (.33, 3.32, -.30), (.26, .46, .52)), .15)      # thighs
-    d = sdf.union(d, sdf.capsule(q, (0, 3.75, .10), (0, 4.45, -.45), .13, .17), .12)
-    return sdf.union(d, sdf.capsule(q, (0, 4.45, -.45), (0, 4.90, -1.15), .17, .05), .08)
+    d = sdf.capsule(q, (0, .28, -.10), (0, 1.35, .10), .42, .64, (.88, 1, 1))
+    d = sdf.union(d, sdf.ellipsoid(q, (0, 1.52, -.22), (.56, .80, .84)), .25)
+    d = sdf.union(d, sdf.capsule(q, (0, 1.7, -.10), (0, 2.75, .04), .66, .49, (.86, 1, 1)), .25)
+    d = sdf.union(d, sdf.ellipsoid(q, (0, 3.22, .02), (.44, .66, .52)), .2)
+    d = sdf.union(d, sdf.ellipsoid(q, (.34, 1.44, -.26), (.25, .40, .62)), .13)      # shoulder blades
+    d = sdf.union(d, sdf.ellipsoid(q, (.28, 3.20, -.28), (.24, .46, .58)), .14)      # thighs
+    d = sdf.union(d, sdf.capsule(q, (0, 3.70, .18), (0, 4.45, -.42), .13, .15), .12)
+    return sdf.union(d, sdf.capsule(q, (0, 4.45, -.42), (0, 4.95, -1.15), .15, .05), .10)
 
 
 def upper_fn(seg, r0, r1):
-    return lambda p: sdf.capsule(p, (0, 0, .05), tuple(seg), r0, r1, (.8, 1, 1))
+    return lambda p: sdf.capsule(p, (0, 0, .05), tuple(seg), r0, r1, (.62, 1, 1))
+
+
+def lower_fn(seg, r0, r1):
+    """Forearm or shin: the muscle sits high, the joint below is lean."""
+    seg = np.asarray(seg, float)
+    return lambda p: sdf.union(sdf.capsule(p, (0, 0, 0), tuple(seg), r0 * .82, r1, (.80, 1, 1)),
+                               sdf.capsule(p, (0, .02, 0), tuple(seg * .45), r0, r1, (.72, 1, 1)), .06)
 
 
 def foot_fn(seg, r):
-    """Shank plus paw with toes; ends at the ground, toes point to -Y."""
+    """Pastern or hind cannon plus a broad paw: toes point to -Y, a heel pad behind, claws in front."""
     def fn(p):
-        x, y, z = seg
-        d = sdf.capsule(p, (0, 0, 0), (0, y, z), r, r * .74, (.85, 1, 1))
-        d = sdf.union(d, sdf.capsule(p, (0, y, z), (0, y - .06, z - .24), r * .74, r * .80), .05)
+        _, y, z = seg
+        d = sdf.capsule(p, (0, 0, 0), (0, y, z), r, r * .92, (.84, 1, 1))
+        d = sdf.union(d, sdf.ellipsoid(p, (0, y - .07, z - .02), (.150, .20, .115)), .06)
         for i in (-1.5, -.5, .5, 1.5):
-            d = sdf.union(d, sdf.ellipsoid(p, (i * .070, y - .24 + .03 * abs(i), z - .30), (.052, .15, .085)), .035)
+            d = sdf.union(d, sdf.ellipsoid(p, (i * .080, y - .25 + .045 * abs(i), z - .045), (.058, .125, .082)), .025)
         return d
     return fn
 
@@ -52,17 +72,20 @@ def build(quality=1., seed=17):
     tail = lambda p: smooth(p[:, 1], 3.8, 4.1)
     P, r = groom(v, f, int(170000 * quality),
                  lambda p: np.stack([p[:, 0] * .25, 1 + 0 * p[:, 0], -.55 * smooth(-p[:, 2], -.2, .5) - .7 * tail(p)], 1),
-                 lambda p: .15 + .26 * ruff(p) + .22 * ridge(p) * (1 - tail(p)) + .10 * smooth(-p[:, 2], .35, .8) + .22 * tail(p),
-                 lambda p: .22 + .34 * ridge(p) + .15 * ruff(p), rng, clump=60, droop=.25, frizz=.13, pull=.85)
-    w = .42 * smooth(-r[:, 2], .30, .85) + .18 * ruff(r) * smooth(-r[:, 2], 0, .5) + .14 * (rng.random(len(r)) < .2)
+                 lambda p: .16 + .24 * ruff(p) * (1 - .75 * smooth(p[:, 2], .10, .45)) * (1 - .45 * smooth(-p[:, 1], -.75, -.35)) + (.04 + .10 * (1 - smooth(p[:, 1], 1.4, 2.6))) * ridge(p) * (1 - tail(p)) + .08 * smooth(-p[:, 2], .35, .8) + .30 * tail(p),
+                 lambda p: .18 + (.05 + .12 * (1 - smooth(p[:, 1], 1.4, 2.6))) * ridge(p) + .08 * ruff(p) + .10 * tail(p), rng, clump=95, droop=.25, frizz=.13, pull=.85)
+    w = .42 * smooth(-r[:, 2], .30, .85) + .30 * ruff(r) * smooth(-r[:, 2], -.05, .45) + .14 * (rng.random(len(r)) < .2)
     b, t = paint(r, w)
     out['torso'] = dict(v=v, f=f, P=P, base=b, tip=t)
-    for name, L, r0, r1, rf in (('front', FRONT, .27, .165, .150), ('hind', HIND, .33, .165, .135)):
-        for part, fn, seg, n, ln in ((f'{name}_upper', upper_fn(L['upper'], r0, r1), L['upper'], 26000, .13), (f'{name}_foot', foot_fn(L['lower'], rf), L['lower'], 24000, .07)):
-            lo, hi = np.minimum(0, seg) - [.42, .50, .50], np.maximum(0, seg) + [.42, .42, .42]
-            v, f = sdf.mesh(fn, lo, hi, .024)
-            P, r = groom(v, f, int(n * quality), lambda p: np.stack([0 * p[:, 0], .35 + 0 * p[:, 0], -1 + 0 * p[:, 0]], 1),
-                         lambda p, ln=ln: ln * (.45 + .55 * smooth(p[:, 2], -.95, -.2)) + .05 * smooth(p[:, 1], .02, .16), lambda p: np.full(len(p), .2), rng, clump=40)
-            b, t = paint(r, (.10 if 'upper' in part else .16 + .25 * smooth(-r[:, 2], .4, 1.0)) + .12 * (rng.random(len(r)) < .2))
+    for name, L, r0, r1, l0, l1, rf in (('front', FRONT, .30, .19, .175, .118, .112), ('hind', HIND, .42, .20, .200, .105, .100)):
+        for part, fn, seg, n, ln in ((f'{name}_upper', upper_fn(L['upper'], r0, r1), L['upper'], 26000, .15), (f'{name}_lower', lower_fn(L['lower'], l0, l1), L['lower'], 22000, .115),
+                                     (f'{name}_foot', foot_fn(L['foot'], rf), L['foot'], 16000, .045)):
+            lo, hi = np.minimum(0, seg) - [.42, .50, .50], np.maximum(0, seg) + [.42, .46, .46]
+            v, f = sdf.mesh(fn, lo, hi, .022)
+            down = np.asarray(seg, float) / np.linalg.norm(seg)
+            P, r = groom(v, f, int(n * quality), lambda p: down + [0, .30, 0] + 0 * p,
+                         lambda p, ln=ln: ln * (.6 + .4 * smooth(p[:, 2], -.6, -.1)) + (.11 if 'foot' not in part else .02) * smooth(p[:, 1] - seg[1] * np.clip(p[:, 2] / seg[2], 0, 1), .03, .16),      # feathering behind
+                         lambda p: np.full(len(p), .20), rng, clump=45)
+            b, t = paint(r, dict(upper=.10, lower=.22, foot=.38)[part.split('_')[1]] + .14 * (rng.random(len(r)) < .2))
             out[part] = dict(v=v, f=f, P=P, base=b, tip=t)
     return out

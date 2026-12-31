@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from mathutils import Euler, Matrix, Vector
-from characters import hare_hero as H
+from characters import hare_body, hare_hero as H
 from .kit import *  # noqa: F403
 from .kit import K, LID, HNOSE, PUPIL, TONGUE, TOOTH, GUM, GLINT, RSKIN, TEAR
 
@@ -41,14 +41,43 @@ class Lid:
 _built = {}
 
 
-def make(name, look, quality=1., seed=21, thick=1.):
+def runner(root, look, quality, thick):
+    """Body on four legs; apply(p) reads p['run'] (bounds) and p['stretch'] (0 standing, 1 full bound)."""
+    R = hare_body.build(look, quality)
+    torso = add('torso', None, root)
+    mesh('torso', R['torso']['v'], R['torso']['f'], RSKIN, torso); strands('torso_fur', R['torso'], torso, .0022 * thick)
+    legs = []
+    for kind, L, off in (('front', hare_body.FRONT, 0.), ('hind', hare_body.HIND, .42)):
+        for s in (-1, 1):
+            hip = add('hip', None, root); knee = add('knee', None, hip)
+            hip.location, knee.location = L['at'] * [s, 1, 1], L['upper']
+            for part, o in ((f'{kind}_upper', hip), (f'{kind}_foot', knee)):
+                mesh(part, R[part]['v'], R[part]['f'], RSKIN, o); strands(part + '_fur', R[part], o, .0020 * thick)
+            legs.append((hip, knee, off + (.045 if s > 0 else 0), kind))
+
+    def apply(p):
+        a = p['stretch']
+        torso.rotation_euler = (.10 * a * math.sin(2 * math.pi * p['run'] + .6), 0, 0)
+        for hip, knee, off, kind in legs:
+            u = 2 * math.pi * (p['run'] + off)
+            sw, lift = math.cos(u), max(math.sin(u), 0) if kind == 'front' else max(-math.sin(u), 0)     # +1 reaching forward
+            hip.rotation_euler = (-(1.05 if kind == 'front' else .95) * a * sw, 0, 0)
+            knee.rotation_euler = ((1.1 * lift - .25 * sw if kind == 'front' else -.55 * lift + .55 * sw) * a, 0, 0)
+
+    return apply
+
+
+def make(name, look, quality=1., seed=21, thick=1., full=False):
     """`thick` widens strands so distant, sparser hares keep full coats."""
     key = (look, quality, seed)
     B = _built[key] = _built.get(key) or H.build(look, quality, seed)
     L = H.LOOKS[look]
     root = add(name, None); head = add(name + '_head', None, root); jaw = add(name + '_jaw', None, head)
-    mesh('body', B['body']['v'], B['body']['f'], RSKIN, root)
-    body_fur = strands('body_fur', B['body'], root, .0024 * thick)
+    if full:
+        body = runner(root, look, quality, thick)
+    else:
+        mesh('body', B['body']['v'], B['body']['f'], RSKIN, root)
+        body_fur = strands('body_fur', B['body'], root, .0024 * thick)
     h = lambda o: under(o, PIV)
     j = lambda o: under(o, H.HINGE)
     h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); h(strands('head_fur', B['head'], head, .0017 * thick))
@@ -110,7 +139,9 @@ def make(name, look, quality=1., seed=21, thick=1.):
         for (e, s), (back, out) in zip(ears, p['ears']):
             lean = Euler((-back, s * out, 0)).to_matrix().to_4x4()
             e.matrix_basis = Matrix.Translation((s * .085, .055, .215)) @ lean @ Matrix.Rotation(math.pi + s * .30, 4, 'Z') @ Matrix.Scale(.80, 4)
-        if p['wind'] is not None:
+        if full:
+            body(p)
+        elif p['wind'] is not None:
             move_strands(body_fur, wind(B['body']['P'], p['wind'], .35))
 
     return apply

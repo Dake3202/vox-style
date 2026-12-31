@@ -21,11 +21,13 @@ def full_body(root, quality):
             legs.append((hip, knee, off + (.5 if s > 0 else 0), kind))
 
     def apply(p):
-        w, a = p['walk'], p['stride']
+        w, a, g = p['walk'], p['stride'], p.get('gallop', 0.)
         torso.location = (0, 0, .025 * np.cos(4 * np.pi * w) * a / .4)
-        torso.rotation_euler = (.012 * np.sin(4 * np.pi * w), .030 * np.sin(2 * np.pi * w) * a / .4, 0)
+        torso.rotation_euler = (.012 * np.sin(4 * np.pi * w) + .09 * g * np.sin(2 * np.pi * w), .030 * np.sin(2 * np.pi * w) * a / .4, 0)
         torso.scale = (1 + .010 * p['breath'], 1, 1)
         for hip, knee, off, kind in legs:
+            if g:                                               # bounding gait: pairs work together
+                off = off * (1 - g) + g * ((0. if kind == 'front' else .48) + (.09 if off % .5 else 0))
             u = (w + off) % 1                                   # 0-.62 stance: foot travels back; rest swings forward
             if u < .62:
                 sw, lift = 1 - 2 * u / .62, 0.
@@ -34,6 +36,10 @@ def full_body(root, quality):
                 sw, lift = -np.cos(np.pi * k), np.sin(np.pi * k)
             hip.rotation_euler = (-a * sw - (.18 * lift if kind == 'front' else -.10 * lift), 0, 0)
             knee.rotation_euler = ((1.05 if kind == 'front' else -.75) * lift * a / .4 + .30 * a * sw, 0, 0)
+            k = p.get('hold', 0.)                               # blend towards posed legs: p['legs'][kind] = ((hip, knee) left, right)
+            if k:
+                hp, kn = p['legs'][kind][hip.location.x > 0]
+                hip.rotation_euler.x += k * (hp - hip.rotation_euler.x); knee.rotation_euler.x += k * (kn - knee.rotation_euler.x)
         move_strands(fur, wind(B['torso']['P'], p['wind'], .8))
 
     return apply
@@ -105,7 +111,7 @@ def make(quality=1., full=False):
 
     def apply(p):
         if full:
-            root.location, root.rotation_euler, root.scale = p['at'], (0, 0, p['turn']), (p['size'],) * 3
+            root.location, root.rotation_euler, root.scale = p['at'], (p.get('tilt', 0.), 0, p['turn']), (p['size'],) * 3
         else:
             root.location = (0, p['y'], p['z'])
         head.location = PIV + Vector(p.get('head_at', (0, 0, 0)))

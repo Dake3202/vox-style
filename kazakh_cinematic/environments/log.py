@@ -3,8 +3,9 @@ import numpy as np
 from rigs.kit import add, bpy, material, mesh
 
 
-def trunk(a, b, r, notch=None, seed=6, name='log'):
-    """Trunk from a to b; notch = (0..1 along the trunk, depth, width, angle) bares pale wood. Origin at a."""
+def trunk(a, b, r, notch=None, seed=6, name='log', snapped=0.):
+    """Trunk from a to b; notch = (0..1 along the trunk, depth, width, angle) bares pale wood. Origin at a.
+    snapped: length of the splinters where the trunk is torn off at b."""
     rng = np.random.default_rng(seed)
     a, b = np.array(a, float), np.array(b, float)
     L = np.linalg.norm(b - a); ax = (b - a) / L
@@ -24,6 +25,14 @@ def trunk(a, b, r, notch=None, seed=6, name='log'):
         groove = .5 + .5 * np.sin(s / width * 26 + 3 * np.sin(th * 7))
         R = R - k * depth * (.85 + .15 * groove)
         bark = bark * (1 - k[..., None]) + np.array([.42, .235, .105]) * (.7 + .5 * groove[..., None]) * k[..., None]
+    if snapped:
+        k = np.clip((s - (L - 1.2 * r)) / (1.2 * r), 0, 1)
+        teeth = np.abs(np.sin(th * 6.5 + 2 * np.sin(th * 2))) * .6 + np.abs(np.sin(th * 15 + 1)) * .4
+        close = np.clip((k - .55) / .45, 0, 1)
+        s = s + snapped * teeth * np.sin(np.clip(k / .55, 0, 1) * np.pi / 2) * (1 - 1.5 * close)
+        R = R * np.sqrt(np.clip(1 - close ** 2, 0, 1))
+        pale = np.clip((k - .30 + .15 * np.sin(th * 11)) * 5, 0, 1)[..., None]
+        bark = bark * (1 - pale) + np.array([.42, .235, .105]) * (.55 + .5 * teeth[..., None]) * pale
     v = s[..., None] * ax + R[..., None] * (np.cos(th)[..., None] * e1 + np.sin(th)[..., None] * e2)
     i, j = np.meshgrid(np.arange(ns - 1), np.arange(nt), indexing='ij'); j2 = (j + 1) % nt
     f = np.stack([i * nt + j, i * nt + j2, (i + 1) * nt + j2, (i + 1) * nt + j], -1).reshape(-1, 4)

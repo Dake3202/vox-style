@@ -246,8 +246,8 @@ def mist(x0, x1, z0, z1, ys, alpha, color, seed=3):
     return drift
 
 
-def depth_fog(y0, y1, color, strength):
-    """Every surface melts smoothly into the fog colour between world depths y0 and y1. Call after the stage is built."""
+def depth_fog(y0, y1, color, strength, axis='Y'):
+    """Every surface melts smoothly into the fog colour between y0 and y1 along a world axis. Call after the stage is built."""
     for m in {x for o in C.objects if o.data and hasattr(o.data, 'materials') for x in o.data.materials if x and x.name != 'mist'}:
         nt = m.node_tree; N, L = nt.nodes.new, nt.links.new
         out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
@@ -257,7 +257,7 @@ def depth_fog(y0, y1, color, strength):
         for k, v in (('From Min', y0), ('From Max', y1), ('To Min', 0.), ('To Max', strength)):
             rng_.inputs[k].default_value = v
         em.inputs[0].default_value = (*color, 1)
-        L(geo.outputs['Position'], sep.inputs[0]); L(sep.outputs['Y'], rng_.inputs['Value']); L(rng_.outputs['Result'], mx.inputs[0])
+        L(geo.outputs['Position'], sep.inputs[0]); L(sep.outputs[axis], rng_.inputs['Value']); L(rng_.outputs['Result'], mx.inputs[0])
         L(src, mx.inputs[1]); L(em.outputs[0], mx.inputs[2]); L(mx.outputs[0], out.inputs[0])
 
 

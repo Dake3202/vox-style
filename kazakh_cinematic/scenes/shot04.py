@@ -5,6 +5,7 @@ import numpy as np
 from .shot01 import FPS, SIZE, blink, ease  # noqa: F401
 
 DUR = 2.2
+BREATH_SIDE = 1.6
 BACKDROP = dict(seed=29, moon=(.53, .40), moon_r=.40)
 _env = pathlib.Path(__file__).parents[1] / 'audio' / 'shot04_mouth.json'
 MOUTH = json.loads(_env.read_text()) if _env.exists() else [0] * 999
@@ -24,7 +25,7 @@ def pose(t):
 
 def mouth_px(p):
     w, h = SIZE
-    return w * (.5 + .45 * p['yaw']), h * .72
+    return w * .60, h * .84
 
 
 def stage(quality):

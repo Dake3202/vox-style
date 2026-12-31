@@ -45,6 +45,7 @@ def puffs(t, p):
     yy, xx = np.mgrid[0:h, 0:w].astype('f')
     mx, my = shot.mouth_px(p)
     rng = np.random.default_rng(2)
+    drift = getattr(shot, 'BREATH_SIDE', None)      # close three-quarter views: one wide plume towards that side
     for i in range(int(shot.DUR * 6)):
         t0, side, sp, r0 = i / 6 + rng.uniform(0, .1), rng.choice([-1, 1]), rng.uniform(.6, 1.2), rng.uniform(.7, 1.2)
         a = t - t0
@@ -52,6 +53,8 @@ def puffs(t, p):
         if not 0 < a < 1.7 or k < .12:
             continue
         r = h * (.030 + .075 * a) * r0
+        if drift:
+            side, r, k = drift, r * 2.2, k * .55
         cx, cy = mx + side * h * (.05 + .15 * a * sp), my + h * (.02 + .02 * a - .06 * a * a)
         out += np.exp(-(((xx - cx) ** 2 + ((yy - cy) * 1.25) ** 2) / (r * r))) * k * np.clip(a * 6, 0, 1) * (1 - a / 1.7) ** 1.4
     return out

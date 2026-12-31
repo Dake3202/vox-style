@@ -71,11 +71,11 @@ TOOTH = material('tooth', (.50, .42, .29), .32, coat=.25)
 TONGUE = material('tongue', (.20, .04, .045), .3, coat=.5)
 AMBER = material('iris', (1, .52, .045), .25, emit=.62)
 def _water():
-    """Tear film: the fur shows through, only the rim and highlights are drawn (refraction read as a grey bead)."""
+    """Water on fur: clear except for soft reflections of the sky and the lamps."""
     m = material('tear', (1, 1, 1), .05); n = m.node_tree.nodes; L = m.node_tree.links
-    fres, clear, gloss, mix = (n.new(k) for k in ('ShaderNodeFresnel', 'ShaderNodeBsdfTransparent', 'ShaderNodeEmission', 'ShaderNodeMixShader'))
-    fres.inputs['IOR'].default_value = 1.20; gloss.inputs['Color'].default_value = (.17, .21, .22, 1); clear.inputs['Color'].default_value = (.90, .92, .94, 1)
-    L.new(fres.outputs[0], mix.inputs[0]); L.new(clear.outputs[0], mix.inputs[1]); L.new(gloss.outputs[0], mix.inputs[2])
+    clear, gloss, mix = (n.new(k) for k in ('ShaderNodeBsdfTransparent', 'ShaderNodeBsdfAnisotropic', 'ShaderNodeMixShader'))
+    mix.inputs[0].default_value = .42; gloss.inputs['Roughness'].default_value = .22; clear.inputs['Color'].default_value = (.72, .75, .78, 1)
+    L.new(clear.outputs[0], mix.inputs[1]); L.new(gloss.outputs[0], mix.inputs[2])
     L.new(mix.outputs[0], next(x for x in n if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])
     return m
 
@@ -95,6 +95,14 @@ def mesh(name, v, f, mat, parent):
     d.shade_smooth()
     d.materials.append(mat)
     return add(name, d, parent)
+
+
+def bead(name, r, mat, parent, seg=24):
+    """Low dome of water around local +Z; it stops short of grazing angles, so no outline ring forms."""
+    a, u = np.meshgrid(np.linspace(0, 1.05, 10), np.linspace(0, 2 * np.pi, seg, endpoint=False), indexing='ij')
+    v = np.stack([np.sin(a) * np.cos(u), np.sin(a) * np.sin(u), np.cos(a) - np.cos(1.05)], -1).reshape(-1, 3) * r
+    f = [(i * seg + j, (i + 1) * seg + j, (i + 1) * seg + (j + 1) % seg, i * seg + (j + 1) % seg) for i in range(9) for j in range(seg)]
+    return mesh(name, v, np.array(f), mat, parent)
 
 
 def strands(name, part, parent, radius):

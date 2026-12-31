@@ -38,6 +38,17 @@ class Lid:
         self.o.data.update()
 
 
+def on_face(p):
+    """Nearest points on the skull or the closed lid (right half), with their normals."""
+    def d(q):
+        return np.minimum(H.skull_fn(q), np.linalg.norm(q - H.EYE, axis=1) - H.EYE_R * 1.07)
+    q = np.array(p, float)
+    for _ in range(6):
+        n = np.stack([d(q + e) - d(q - e) for e in np.eye(3) * .002], 1); n /= np.linalg.norm(n, axis=1, keepdims=True)
+        q -= n * d(q)[:, None]
+    return q, n
+
+
 _built = {}
 
 
@@ -112,7 +123,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
         wave = raised(root, look, quality, thick)
     h = lambda o: under(o, PIV)
     j = lambda o: under(o, H.HINGE)
-    h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); h(strands('head_fur', B['head'], head, .0017 * thick))
+    h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); head_fur = h(strands('head_fur', B['head'], head, .0017 * thick))
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
     j(mesh('jaw', B['jaw']['v'], B['jaw']['f'], RSKIN, jaw)); j(strands('jaw_fur', B['jaw'], jaw, .0016 * thick))
     h(mesh('nose', B['nose']['v'], B['nose']['f'], HNOSE, head))
@@ -141,20 +152,23 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
 
     brows = []
     for s in (-1, 1):
-        k = np.sign(B['brow']['P'][:, 0, 0]) == s; c = H.BROW * [s, 1, 1]
-        g = add('brow', None, head); g.matrix_parent_inverse = Matrix.Translation(-PIV); g.location = c
-        strands('brow_fur', dict(P=(B['brow']['P'][k] - c).astype('f'), base=B['brow']['base'][k], tip=B['brow']['tip'][k]), g, .0016 * thick); brows.append((g, s))
+        k = np.sign(B['brow']['P'][:, 0, 0]) == s; P = B['brow']['P'][k].astype(float)
+        brows.append((h(strands('brow_fur', dict(P=P.astype('f'), base=B['brow']['base'][k], tip=B['brow']['tip'][k]), head, .0016 * thick)), s, P))
 
     # tears run from the lower lid down the cheek; the path lies on the sculpted face
-    hv = B['head']['v'][B['head']['v'][:, 1] < .05]
-    z = np.linspace(.058, -.115, 24); x = np.interp(z, [-.115, -.03, .058], [.112, .128, .132])
-    path = {}
+    z = np.linspace(.002, -.115, 24); x = np.interp(z, [-.115, -.03, .004], [.108, .122, .116])
+    face = on_face(np.stack([x, np.full(24, -.20), z], 1))
+    drops = []
     for s in (-1, 1):
-        y = np.array([hv[np.hypot(hv[:, 0] - s * a, hv[:, 2] - b) < .014][:, 1].min(initial=.0) for a, b in zip(x, z)])
-        y = np.convolve(np.pad(y, 2, 'edge'), np.ones(5) / 5, 'valid') - .007
-        path[s] = np.stack([s * x, y, z], 1)
-    drops = [(h(ball('tear', (0, 0, 0), .0118, TEAR, head, seg=24)), s, d) for s in (-1, 1) for d in (0., .55)]
-    shine = [ball('shine', (.0030, -.0112, .0045), .0024, GLINT, o, seg=12) for o, _, _ in drops]
+        q = face[0] * [s, 1, 1]; n = face[1] * [s, 1, 1]
+        for d in (0., .55):
+            o = h(bead('tear', .0165, TEAR, head)); o.rotation_mode = 'QUATERNION'
+            drops.append((o, ball('shine', (-.0035, .0040, .0085), .0023, GLINT, o, seg=12), q, n, d))
+    root_, wet = B['head']['P'][:, 0], []                        # fur strands beside each track darken once a drop has passed
+    for s in (-1, 1):
+        d2 = np.linalg.norm(root_[:, None] - (face[0] * [s, 1, 1])[None], axis=2)
+        i = np.where(d2.min(1) < .0125)[0]; wet.append((i, d2[i].argmin(1), 1 - (d2[i].min(1) / .0125) ** 2))
+    dry = np.zeros(len(root_) * K * 4, 'f'); head_fur.data.attributes['col'].data.foreach_get('color', dry); dry = dry.reshape(-1, K, 4)
 
     def apply(p):
         root.location, root.rotation_euler, root.scale = p['at'], (p.get('lean', 0), 0, p['turn']), (p['size'],) * 3
@@ -165,18 +179,29 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
             g.rotation_euler = (-p['look_z'], 0, p['look_x'])
         for g in glints:
             g.hide_render = p['open'] < .65          # the lid covers the catch-light during a blink
-        for o, s, d in drops:                        # p['tears']: 0 none, then each drop swells, breaks loose and runs
+        run = 0.
+        for o, shine, q, n, d in drops:              # p['tears']: 0 none, then each drop swells, breaks loose and runs
             k = p.get('tears', 0) - d
-            o.hide_render = not 0 < k < 1.3
-            for c in o.children:
-                c.hide_render = o.hide_render
-            u = np.clip((k - .35) / .95, 0, 1) ** 1.6 * 23
-            o.location = [np.interp(u, np.arange(24), path[s][:, i]) for i in range(3)]
+            o.hide_render = shine.hide_render = not 0 < k < 1.3
+            u = np.clip((k - .35) / .95, 0, 1) ** 1.6 * 23; run = max(run, u)
+            at, up = (np.array([np.interp(u, np.arange(24), w[:, i]) for i in range(3)]) for w in (q, n))
             g_ = min(max(k, 0) / .35, 1)
-            o.scale = (g_ * .80, g_ * .75, g_ * (1. + .35 * min(max(k - .35, 0) * 3, 1)))
-        for g, s in brows:                           # frown > 0 lowers the inner ends, < 0 lifts them in sorrow
-            f_ = max(min(p['frown'], .55), -.45)
-            g.rotation_euler = (0, -s * .9 * f_, 0); g.location.z = H.BROW[2] - .016 * max(f_, 0) + .010 * max(p['open'] - .9, 0)
+            o.location = at + up * .010 * g_
+            o.rotation_quaternion = Vector(up).to_track_quat('Z', 'Y')
+            o.scale = (g_ * .62, g_ * (.80 + .45 * min(max(k - .35, 0) * 3, 1)), g_ * .9)
+        if run > 0:
+            c = dry.copy()
+            for i, along, w in wet:
+                c[i, :, :3] *= (1 - .80 * w * np.clip(run - along, 0, 1))[:, None, None]
+            head_fur.data.attributes['col'].data.foreach_set('color', c.ravel())
+        f_ = max(min(p['frown'], .55), -.45)         # frown > 0 lowers the inner ends, < 0 lifts them in sorrow
+        for o, s, P in brows:
+            c = H.BROW * [s, 1, 1]; R = np.array(Euler((0, -s * .9 * f_, 0)).to_matrix())
+            Q = (P - c) @ R.T + c + [0, 0, -.016 * max(f_, 0) + .010 * max(p['open'] - .9, 0)]
+            r0 = Q[:, 0] * [s, 1, 1]; r1, n = on_face(r0)         # slide the strokes over the forehead: they never leave the skin
+            off = (Q - Q[:, :1]) * [s, 1, 1]                      # and lie flat along it
+            off -= .9 * np.einsum('ijk,ik->ij', off, n)[..., None] * n[:, None]
+            move_strands(o, ((r1 + n * .005)[:, None] + off) * [s, 1, 1])
         for l in lids:
             l.set(.98, p['open'] * .56, p['frown'])
         for (e, s), (back, out) in zip(ears, p['ears']):

@@ -184,6 +184,14 @@ def lamp(name, kind, energy, color, loc, target, size=1.):
     return o
 
 
+def light_only(lamp_, objects, name):
+    """The lamp lights nothing but `objects` (Cycles light linking)."""
+    c = bpy.data.collections.new(name)
+    for o in objects:
+        c.objects.link(o)
+    lamp_.light_linking.receiver_collection = c
+
+
 def under(o, pivot):
     """Counter a control's pivot so geometry stays in its modelled place."""
     o.matrix_parent_inverse = Matrix.Translation(-Vector(pivot))

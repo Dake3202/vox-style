@@ -59,6 +59,8 @@ def runner(root, look, quality, thick):
         a = p['stretch']
         torso.rotation_euler = (.10 * a * math.sin(2 * math.pi * p['run'] + .6), 0, 0)
         for hip, knee, off, kind in legs:
+            if p.get('walk'):                              # calm four-beat step instead of bounding
+                off = (0. if kind == 'front' else .30) + (.5 if hip.location.x > 0 else 0)
             u = 2 * math.pi * (p['run'] + off)
             sw, lift = math.cos(u), max(math.sin(u), 0) if kind == 'front' else max(-math.sin(u), 0)     # +1 reaching forward
             hip.rotation_euler = (-(1.05 if kind == 'front' else .95) * a * sw, 0, 0)

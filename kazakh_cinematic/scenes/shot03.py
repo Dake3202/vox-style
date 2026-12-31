@@ -17,7 +17,7 @@ ROW = [dict(x=-4.15 + .74 * i + _r.uniform(-.07, .07), y=-1.95 + _r.uniform(-.12
 
 def walk_x(t):
     """Wolf head position along the row: steady pace that eases to a stop."""
-    return -2.05 + 1.02 * (t - .55 * max(0., t - 2.3) ** 2 / 1.5 if t < 3.66 else 2.84)
+    return -2.05 + 1.02 * (t - .55 * max(0., t - 2.3) ** 2 / 1.5 if t < 3.6636 else 2.9818)
 
 
 def pose(t):

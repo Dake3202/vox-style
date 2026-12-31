@@ -16,6 +16,7 @@ RUST, DARK, PALE = np.array([.225, .098, .043]), np.array([.05, .022, .012]), np
 LOOKS = {
     'young': dict(coat=RUST * 1.05, pale=PALE, star=True, iris=((.62, .115, .040), (.24, .030, .012)), lid=(.19, .088, .040)),
     'elder': dict(coat=np.array([.150, .088, .056]), pale=np.array([.36, .29, .22]), star=False, iris=((.50, .130, .045), (.19, .038, .014)), lid=(.130, .076, .048)),
+    'old': dict(coat=np.array([.105, .092, .084]), pale=np.array([.42, .39, .36]), star=False, iris=((.34, .17, .075), (.13, .055, .025)), lid=(.115, .092, .080)),
 }
 
 

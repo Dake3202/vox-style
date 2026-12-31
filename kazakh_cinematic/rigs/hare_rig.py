@@ -4,7 +4,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 from characters import hare_hero as H
 from .kit import *  # noqa: F403
-from .kit import K, LID, HNOSE, PUPIL, TONGUE, TOOTH, GUM, GLINT, RSKIN
+from .kit import K, LID, HNOSE, PUPIL, TONGUE, TOOTH, GUM, GLINT, RSKIN, TEAR
 
 PIV = Vector((0, .07, -.10))
 
@@ -12,28 +12,26 @@ PIV = Vector((0, .07, -.10))
 class Lid:
     """Almond eyelid whose opening can be animated: blink, fear (wide) or frown (tilt)."""
 
+    RINGS, SECTORS = 22, 120
+
     def __init__(self, r, side, color, parent):
-        self.o = ball('lid', (0, 0, 0), r, LID, parent, seg=110)
-        v = np.array([x.co for x in self.o.data.vertices]); u = v / np.linalg.norm(v, axis=1, keepdims=True)
         f = np.array([side * .50, -1., .02]); f /= np.linalg.norm(f)
         e1 = np.cross(f, [0, 0, 1.]); e1 /= np.linalg.norm(e1); e2 = np.cross(e1, f)
-        self.f, self.r, self.side = f, r, side
-        self.a, self.th = np.arccos(np.clip(u @ f, -1, 1)), np.arctan2(u @ e2, u @ e1)
-        s = u - (u @ f)[:, None] * f
-        self.s = s / np.maximum(np.linalg.norm(s, axis=1, keepdims=True), 1e-6)
-        faces = np.array([list(p.vertices) for p in self.o.data.polygons])
-        d = bpy.data.meshes.new('lid')
-        d.from_pydata(v.tolist(), [], faces[self.a[faces].max(1) > .09].tolist()); d.shade_smooth(); d.materials.append(LID)
-        self.col = d.attributes.new('col', 'FLOAT_COLOR', 'POINT')
-        self.o.data, self.color, self.up = d, np.array(color), u[:, 2] > f[2]
+        n, m = self.RINGS, self.SECTORS                    # a ring grid around the gaze: its first ring is the lid edge
+        self.q, self.th = (x.ravel() for x in np.meshgrid(np.linspace(0, 1, n) ** 1.7, np.linspace(0, 2 * np.pi, m, endpoint=False), indexing='ij'))
+        self.f, self.r, self.side, self.color = f, r, side, np.array(color)
+        self.s = np.cos(self.th)[:, None] * e1 + np.sin(self.th)[:, None] * e2
+        faces = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]
+        self.o = mesh('lid', (self.s * r), np.array(faces), LID, parent)
+        self.o.data.attributes.new('col', 'FLOAT_COLOR', 'POINT')
 
     def set(self, wide, high, tilt):
         th = self.th + self.side * tilt
-        lim = 1 / np.sqrt((np.cos(th) / wide) ** 2 + (np.sin(th) / max(high, .03)) ** 2)
-        a = np.maximum(self.a, lim)
+        lim = 1 / np.sqrt((np.cos(th) / wide) ** 2 + (np.sin(th) / max(high, .006)) ** 2)
+        a = lim + (2.5 - lim) * self.q
         w = (np.cos(a)[:, None] * self.f + np.sin(a)[:, None] * self.s) * self.r
         self.o.data.vertices.foreach_set('co', w.astype('f').ravel())
-        k = np.clip((a - lim) / np.where(self.up, .30, .16), 0, 1)[:, None] ** 2
+        k = np.clip((a - lim) / np.where(np.sin(self.th) > 0, .30, .16), 0, 1)[:, None] ** 2
         c = np.concatenate([np.array([.006, .004, .003]) * (1 - k) + self.color * k, np.ones((len(w), 1))], 1)
         self.o.data.attributes['col'].data.foreach_set('color', c.astype('f').ravel())
         self.o.data.update()
@@ -80,6 +78,16 @@ def make(name, look, quality=1., seed=21, thick=1.):
         mesh('ear', B['ear']['v'], B['ear']['f'], RSKIN, e); strands('ear_fur', B['ear'], e, .0024 * thick)
         ears.append((e, s))
 
+    # tears run from the lower lid down the cheek; the path lies on the sculpted face
+    hv = B['head']['v'][B['head']['v'][:, 1] < .05]
+    z = np.linspace(.058, -.115, 24); x = np.interp(z, [-.115, -.03, .058], [.112, .128, .132])
+    path = {}
+    for s in (-1, 1):
+        y = np.array([hv[np.hypot(hv[:, 0] - s * a, hv[:, 2] - b) < .014][:, 1].min(initial=.0) for a, b in zip(x, z)])
+        y = np.convolve(np.pad(y, 2, 'edge'), np.ones(5) / 5, 'valid') - .007
+        path[s] = np.stack([s * x, y, z], 1)
+    drops = [(h(ball('tear', (0, 0, 0), .0118, TEAR, head, seg=24)), s, d) for s in (-1, 1) for d in (0., .55)]
+
     def apply(p):
         root.location, root.rotation_euler, root.scale = p['at'], (p.get('lean', 0), 0, p['turn']), (p['size'],) * 3
         head.location = PIV
@@ -89,6 +97,13 @@ def make(name, look, quality=1., seed=21, thick=1.):
             g.rotation_euler = (-p['look_z'], 0, p['look_x'])
         for g in glints:
             g.hide_render = p['open'] < .65          # the lid covers the catch-light during a blink
+        for o, s, d in drops:                        # p['tears']: 0 none, then each drop swells, breaks loose and runs
+            k = p.get('tears', 0) - d
+            o.hide_render = not 0 < k < 1.3
+            u = np.clip((k - .35) / .95, 0, 1) ** 1.6 * 23
+            o.location = [np.interp(u, np.arange(24), path[s][:, i]) for i in range(3)]
+            g_ = min(max(k, 0) / .35, 1)
+            o.scale = (g_ * .85, g_ * .6, g_ * (1.1 + .9 * min(max(k - .35, 0) * 3, 1)))
         for l in lids:
             l.set(.98, p['open'] * .56, p['frown'])
         for (e, s), (back, out) in zip(ears, p['ears']):

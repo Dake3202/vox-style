@@ -70,6 +70,8 @@ GUM = material('gum', (.055, .012, .014), .3, coat=.4)
 TOOTH = material('tooth', (.50, .42, .29), .32, coat=.25)
 TONGUE = material('tongue', (.20, .04, .045), .3, coat=.5)
 AMBER = material('iris', (1, .52, .045), .25, emit=.62)
+TEAR = material('tear', (.9, .95, 1), .03, coat=1)
+TEAR.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = .92
 PUPIL = material('pupil', (.001, .001, .001), .15)
 EYE = material('eye', (1, 1, 1), .35, coat=1, emit=.10)
 EYE.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value = .04
@@ -212,6 +214,38 @@ def move_strands(o, points):
     o.data.attributes['position'].data.foreach_set('vector', points.astype('f').ravel()); o.data.update_tag()
 
 
+MIST = []
+
+
+def mist(x0, x1, z0, z1, ys, alpha, color, seed=3):
+    """Stacked fog sheets that thicken with distance; whoever walks through them fades away. Returns drift(t)."""
+    m = bpy.data.materials.new('mist'); nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    at, tr, em, mx, out = (nt.nodes.new(k) for k in ('ShaderNodeAttribute', 'ShaderNodeBsdfTransparent', 'ShaderNodeEmission', 'ShaderNodeMixShader', 'ShaderNodeOutputMaterial'))
+    at.attribute_name, em.inputs[0].default_value = 'a', (*color, 1)
+    for a, b in ((at.outputs['Fac'], mx.inputs[0]), (tr.outputs[0], mx.inputs[1]), (em.outputs[0], mx.inputs[2]), (mx.outputs[0], out.inputs[0])):
+        nt.links.new(a, b)
+    rng = np.random.default_rng(seed)
+    nx, nz = 120, 36
+    X, Z = np.meshgrid(np.linspace(x0, x1, nx), np.linspace(z0, z1, nz))
+    f = [(i * nx + j, i * nx + j + 1, (i + 1) * nx + j + 1, (i + 1) * nx + j) for i in range(nz - 1) for j in range(nx - 1)]
+    for y in ys:
+        ph = rng.uniform(0, 6, 6)
+        n = .5 + .22 * np.sin(X * 1.1 + ph[0] + 1.3 * np.sin(Z * 1.4 + ph[1])) + .18 * np.sin(X * 2.3 + Z * 1.9 + ph[2]) + .10 * np.sin(X * 4.1 - Z * 3 + ph[3])
+        h = np.clip((z1 - .3 * n - Z) / (z1 - z0), 0, 1) ** 1.1
+        side = np.clip(np.minimum(X - x0, x1 - X) / 1.5, 0, 1)
+        o = mesh('mist', np.stack([X, 0 * X, Z], -1).reshape(-1, 3), np.array(f), m, None)
+        o.location = (0, y, 0); o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
+        o.data.attributes.new('a', 'FLOAT', 'POINT').data.foreach_set('value', (alpha * (.35 + n) * h * side).astype('f').ravel())
+        MIST.append((o, rng.uniform(-.25, .25)))
+
+    def drift(t):
+        for o, v in MIST:
+            o.location.x = v * t
+    return drift
+
+
 def wind(P, t, amount=1.):
     """Strand points bent by a travelling gust; roots stay put."""
     ph = P[:, 0] @ np.array([2.1, 1.3, 3.0])
@@ -225,7 +259,7 @@ def setup_render(size, samples, scale=1.):
     r.engine = 'CYCLES'
     cy = S.cycles
     cy.samples, cy.use_denoising, cy.denoiser = samples, True, 'OPENIMAGEDENOISE'
-    cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces, cy.transparent_max_bounces = 3, 1, 1, 2, 4
+    cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces, cy.transparent_max_bounces = 3, 1, 1, 2, 4 + len(MIST)
     cy.use_adaptive_sampling = True; cy.adaptive_threshold = .04
     cy.caustics_reflective = cy.caustics_refractive = False
     cy.sample_clamp_indirect = 2

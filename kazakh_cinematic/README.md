@@ -27,6 +27,7 @@ PYTHON=.venv/bin/python ./build.sh shot01 shot02
 - `scripts/composite.py`: композит, тұман, color grading
 - `scripts/analyze.py`: үлгі видеоны талдау
 - `audio/`: `wolf_voice.mp3` қасқырдың дауысы (ElevenLabs Voice Design, eleven_ttv_v4), фильмдегі барлық сөзімен
+- `audio/`: `hero_voice.mp3` жас қоян (Nur), `old_voice.mp3` кәрі қоян (Koke), `fox_voice.mp3` түлкі (Azhar), `crowd_voice.mp3` көжек пен тобыр (Bibi), `narrator_voice.mp3` баяндаушы (Adi): 5–28-сахналардың барлық сөзі (ElevenLabs, eleven_v4)
 - `assets/`, `animations/`: кейінгі сахналарға арналған
 
 Музыка мен эффектілер толық синтезделген.

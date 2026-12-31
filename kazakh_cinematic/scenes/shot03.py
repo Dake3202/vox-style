@@ -23,10 +23,9 @@ def walk_x(t):
 def pose(t):
     m = MOUTH[min(int(round(t * FPS)), len(MOUTH) - 1)]
     x = walk_x(t)
-    speed = (walk_x(t + .02) - walk_x(t - .02)) / .04
     br, turn = np.sin(2 * np.pi * t / 2.6), ease(t, 1.35, 2.5)
-    step = x / 1.55
-    wolf = dict(at=(x, .75, 0), turn=math.pi / 2, size=1., walk=step, stride=.40 * np.clip(speed / 1.02, .25, 1), breath=br,
+    step = (x - walk_x(9.)) / 1.95 + 4.63                                # halts with the paws on the ground
+    wolf = dict(at=(x, .75, 0), turn=math.pi / 2, size=1., gait='walk', walk=step, cycle=1.95, settle=ease(t, 3.1, 3.7), breath=br,
                 head_at=(0, .05, -.22 - .06 * turn + .03 * np.cos(4 * np.pi * step)), yaw=-.16 - .94 * turn, pitch=-.10 - .06 * turn + .02 * br + .03 * m, roll=.05 * turn,
                 jaw=-.045 + .38 * m, lid=np.clip(.16 + max(blink(t, 1.45), 0), 0, 1), gaze_x=-.10 - .30 * (1 - turn), gaze_z=-.30,
                 ear_l=(.2 * blink(t, .8, .25), .10), ear_r=(-.2 * blink(t, 2.0, .25), .10), wind=t)
@@ -72,7 +71,7 @@ def stage(quality):
     cam = kit.camera(50, 5.6)
 
     def apply(p):
-        wolf(p['wolf'])
+        wolf(dict(p['wolf'], floor=ground.height))
         for h, q in zip(hares, p['row']):
             h(q)
         x = -.95 + .55 * (p['cam'] + 2.05)

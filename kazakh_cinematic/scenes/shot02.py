@@ -15,7 +15,7 @@ def pose(t):
     br = np.sin(2 * np.pi * t / 1.5)                      # quick, frightened breath
     shiver = .004 * np.sin(t * 41) + .003 * np.sin(t * 57)
     warn, drop = ease(t, .35, 1.0), ease(t, 2.0, 2.8)
-    young = dict(at=(-.30, -.10, -.42 + .003 * br), turn=.16, size=.92, lean=0,
+    young = dict(at=(-.31, -.10, -.37 + .003 * br), turn=.16, size=.92, lean=0,
                  yaw=-.10 + .30 * ease(t, .7, 1.3) - .28 * drop + shiver, pitch=.05 - .20 * drop + .01 * br, roll=.03 * drop,
                  jaw=-.02, look_x=.32 * ease(t, .5, .8) - .30 * drop, look_z=.10 - .38 * drop,
                  open=1.12 - .30 * drop - max(blink(t, .55), blink(t, 2.15)) * 1.05, frown=.10 + .16 * drop,
@@ -46,7 +46,7 @@ def stage(quality):
     kit.lamp('teal_fill', 'AREA', 40, (.45, .72, .80), (-1.9, -2.6, 1.0), (0, 0, -.1), 1.8)
     kit.lamp('face_key', 'AREA', 30, (.98, .80, .62), (1.5, -2.7, 1.1), (0, 0, 0), 1.0)
     kit.world((.03, .09, .11), .35)
-    cam = kit.camera(70, 2.4)
+    cam = kit.camera(62, 2.4)
 
     def apply(p):
         young(p['young']); elder(p['elder'])

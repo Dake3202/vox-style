@@ -2,54 +2,55 @@
 import numpy as np
 from mathutils import Matrix, Vector
 from characters import fox, wolf, wolf_body
+from characters.wolf import smooth
+from . import gait
 from .kit import *  # noqa: F403
-from .hare_rig import Lid
+from .hare_rig import Lid, stride
 
 
 def full_body(root, quality, look='wolf'):
-    """Torso and four two-joint legs; returns apply(p) reading p['walk'] (cycles) and p['stride'] (radians)."""
+    """Torso and four two-joint legs moved by rigs.gait; returns apply(p) reading p['walk'] (cycles) and p['cycle'] (their length)."""
     B = (fox.build_body if look == 'fox' else wolf_body.build)(quality)
-    torso = add('ctl_torso', None, root)
-    mesh('torso', B['torso']['v'], B['torso']['f'], SKIN, torso)
-    fur = strands('torso_fur', B['torso'], torso, .0050)
+    torso = add('ctl_torso', None, root); T = B['torso']
+    skin, fur = mesh('torso', T['v'], T['f'], SKIN, torso), strands('torso_fur', T, torso, .0050)
     if look == 'fox':
         neck = add('ctl_neck2', None, root); neck.location = fox.NECK
         mesh('neck2', B['neck']['v'], B['neck']['f'], SKIN, neck); strands('neck2_fur', B['neck'], neck, .0040)
-    legs = []
-    for kind, L, off in (('front', wolf_body.FRONT, 0.), ('hind', wolf_body.HIND, .25)):
-        for s in (-1, 1):
+    move = gait.Mover(gait.Leg(wolf_body.FRONT, (-.20, -.03), .12), gait.Leg(wolf_body.HIND, (-.20, -.03), .12), gait.Spine(1.9, 3.0, -.10, 5.1), wolf_body.GROUND, (2.3, -.2), .22)
+    legs = {}
+    for kind, L in (('front', wolf_body.FRONT), ('hind', wolf_body.HIND)):
+        for side, s in enumerate((-1, 1)):
             hip = add('hip', None, root); knee = add('knee', None, hip); ankle = add('ankle', None, knee)
             hip.location, knee.location, ankle.location = L['at'] * [s, 1, 1], L['upper'], L['lower']
             for part, o in ((f'{kind}_upper', hip), (f'{kind}_lower', knee), (f'{kind}_foot', ankle)):
                 mesh(part, B[part]['v'], B[part]['f'], SKIN, o); strands(part + '_fur', B[part], o, .0042)
-            legs.append((hip, knee, ankle, off + (.5 if s > 0 else 0), kind))
+            legs[kind, side] = (hip, knee, ankle)
+    blade = lambda P: np.exp(-((P[:, 1] - 1.42) / .42) ** 2) * smooth(P[:, 2], -.45, .25)      # skin over the shoulder blades
+    wag = lambda P: smooth(P[:, 1], 2.6, 5.0)
+    parts = [(P, blade(r), wag(r), np.sign(r[:, 0]) * smooth(np.abs(r[:, 0]), .02, .20)) for P, r in ((T['v'], T['v']), (T['P'], T['P'][:, 0]))]
+
+    def living(P, bl, wg, sd, w, k):
+        """The shoulder over the loaded paw rises, the hips and the tail swing gently from side to side."""
+        q = 2 * np.pi * w
+        up = .055 * k * bl * sd * np.sin(q - .4); lat = .05 * k * wg * np.sin(q + .5) + .10 * k * wg ** 3 * np.sin(q - .6)
+        ax = (slice(None),) + (None,) * (P.ndim - 2)
+        Q = np.array(P, float); Q[..., 2] += up[ax]; Q[..., 0] += lat[ax]
+        return Q
 
     def apply(p):
-        w, a, g = p['walk'], p['stride'], p.get('gallop', 0.)
-        torso.location = (0, 0, .025 * np.cos(4 * np.pi * w) * a / .4)
-        torso.rotation_euler = (.012 * np.sin(4 * np.pi * w) + .09 * g * np.sin(2 * np.pi * w), .030 * np.sin(2 * np.pi * w) * a / .4, 0)
+        w = p['walk']; k = (1 - p.get('still', 0.)) * (1 - p.get('hold', 0.)) * (.4 if p.get('gait') == 'gallop' else 1.)
         torso.scale = (1 + .010 * p['breath'], 1, 1)
-        for hip, knee, ankle, off, kind in legs:
-            if g:                                               # bounding gait: pairs work together
-                off = off * (1 - g) + g * ((0. if kind == 'front' else .48) + (.09 if off % .5 else 0))
-            u = (w + off) % 1                                   # 0-.62 stance: foot travels back; rest swings forward
-            if u < .62:
-                sw, lift = 1 - 2 * u / .62, 0.
-            else:
-                k = (u - .62) / .38
-                sw, lift = -np.cos(np.pi * k), np.sin(np.pi * k)
-            hip.rotation_euler = (-a * sw - (.18 * lift if kind == 'front' else -.10 * lift), 0, 0)
-            knee.rotation_euler = ((1.05 if kind == 'front' else -.75) * lift * a / .4 + .30 * a * sw, 0, 0)
-            # paws stay flat while they carry weight, then fold as the leg swings
-            ankle.rotation_euler = ((-.75 * (hip.rotation_euler.x + knee.rotation_euler.x) if u < .62 else 0) * (1 if kind == 'front' else .45) + (.95 if kind == 'front' else .80) * lift * a / .4, 0, 0)
-            k = p.get('hold', 0.)                               # blend towards posed legs: p['legs'][kind] = ((hip, knee) left, right)
-            if k:
-                hp, kn = p['legs'][kind][hip.location.x > 0]
-                hip.rotation_euler.x += k * (hp - hip.rotation_euler.x); knee.rotation_euler.x += k * (kn - knee.rotation_euler.x); ankle.rotation_euler.x += k * (p.get('paws', (0, 0))[kind == 'hind'] - ankle.rotation_euler.x)
+        body = [(skin, living(*parts[0], w, k), False), (fur, living(wind(T['P'], p['wind'], .8), *parts[1][1:], w, k), True)]
+        pitch = stride(p, root, move, legs, body)
+        h = p.get('hold', 0.)                                   # blend towards posed legs: p['legs'][kind] = ((hip, knee) left, right)
+        if h:
+            for (kind, side), joints in legs.items():
+                for o, a in zip(joints, (*p['legs'][kind][side], p.get('paws', (0, 0))[kind == 'hind'])):
+                    o.rotation_euler.x += h * (a - o.rotation_euler.x)
         if look == 'fox':                                       # the neck reaches from the shoulders into the back of the skull
             d = np.array([0, .40, -.10]) + np.array(p.get('head_at', (0, 0, 0))) - fox.NECK
             neck.rotation_euler = (np.arctan2(-d[1], d[2]), 0, np.arctan2(-d[0], -d[1])); neck.scale = (1, 1, np.linalg.norm(d))
-        move_strands(fur, wind(B['torso']['P'], p['wind'], .8))
+        return pitch
 
     return apply
 
@@ -168,8 +169,8 @@ def make(quality=1., full=False, look='wolf'):
             # rotate lid halves away from the slit, slanted down towards the nose
             l.rotation_mode = 'XYZ'
             l.rotation_euler = (-(op if up > 0 else -op * 1.75), s * (-.30 if up > 0 else -.20), 0)
-        if full:
-            body(p)
+        if full:                                                # the head stays level while the trunk rocks under it
+            head.rotation_euler.x -= .85 * body(p)
         else:
             move_strands(neck_fur, wind(W['neck']['P'], p['wind']))
 

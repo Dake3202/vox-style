@@ -16,8 +16,8 @@ HERO, HEAD = 4, .80 * math.pi                     # the hero's place in the row;
 
 def pose(t):
     d = 1.25 * t
-    step = d / 1.55
-    wolf = dict(at=(.75 + math.sin(HEAD) * d, 2.5 - math.cos(HEAD) * d, 0), turn=HEAD, size=1., walk=step, stride=.42, breath=0.,
+    step = d / 1.95
+    wolf = dict(at=(.75 + math.sin(HEAD) * d, 2.5 - math.cos(HEAD) * d, 0), turn=HEAD, size=1., gait='walk', walk=step, cycle=1.95, breath=0.,
                 head_at=(0, .05, -.10 + .03 * np.cos(4 * np.pi * step)), yaw=-.25 + .10 * ease(t, 0, 2), pitch=-.05, roll=0., jaw=.10, lid=.2, gaze_x=0., gaze_z=-.1,
                 ear_l=(0, .15), ear_r=(0, .15), wind=t * 1.2)
     sway = math.sin(4 * math.pi * step - .8)
@@ -54,7 +54,7 @@ def stage(quality):
     cam = kit.camera(50, 5.6)
 
     def apply(p):
-        wolf(p['wolf']); prey(p['prey']); drift(p['t'])
+        wolf(dict(p['wolf'], floor=ground.height)); prey(p['prey']); drift(p['t'])
         for h, q in zip(hares, p['row']):
             h(q)
         kit.aim(cam, (-.1, -10.4 + .35 * p['cam'], -.50), (-.1, 0, -.72), (-.4, -2.0, -1.2))

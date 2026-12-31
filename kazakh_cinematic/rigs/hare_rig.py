@@ -3,6 +3,7 @@ import math
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 from characters import hare_body, hare_hero as H
+from . import gait
 from .kit import *  # noqa: F403
 from .kit import K, LID, HNOSE, PUPIL, TONGUE, TOOTH, GUM, GLINT, RSKIN, TEAR
 
@@ -52,38 +53,53 @@ def on_face(p):
 _built = {}
 
 
+def bend(parts, spine):
+    """Lay the torso skin and every hair along the bent spine."""
+    for o, P, hair in parts:
+        ref = P[:, :1, 1] + 0 * P[..., 1] if hair else P[:, 1]
+        y, z = spine(P[..., 1], P[..., 2], ref); Q = np.stack([P[..., 0], y, z], -1)
+        if hair:
+            move_strands(o, Q)
+        else:
+            o.data.vertices.foreach_set('co', Q.astype('f').ravel()); o.data.update()
+
+
 def runner(root, look, quality, thick):
-    """Body on four legs; apply(p) reads p['run'] (bounds) and p['stretch'] (0 standing, 1 full bound)."""
+    """Body on four legs, moved by rigs.gait: apply(p) reads p['gait'], p['walk'] (cycles), p['cycle'] (length), p['still']."""
     R = hare_body.build(look, quality)
-    torso = add('torso', None, root)
-    mesh('torso', R['torso']['v'], R['torso']['f'], RSKIN, torso); strands('torso_fur', R['torso'], torso, .0022 * thick)
-    legs = []
-    for kind, L, off in (('front', hare_body.FRONT, 0.), ('hind', hare_body.HIND, .42)):
-        for s in (-1, 1):
+    torso = add('torso', None, root); T = R['torso']
+    skin = [(mesh('torso', T['v'], T['f'], RSKIN, torso), T['v'], False), (strands('torso_fur', T, torso, .0022 * thick), T['P'], True)]
+    move = gait.Mover(gait.Leg(hare_body.FRONT, (-.05, 0), .05), gait.Leg(hare_body.HIND, (-.15, 0), .04), gait.Spine(.45, .98, -.15, 1.6), hare_body.GROUND, (.73, -.2), .25)
+    legs = {}
+    for kind, L in (('front', hare_body.FRONT), ('hind', hare_body.HIND)):
+        for side, s in enumerate((-1, 1)):
             hip = add('hip', None, root); knee = add('knee', None, hip); ankle = add('ankle', None, knee)
             hip.location, knee.location, ankle.location = L['at'] * [s, 1, 1], L['upper'], L['lower']
             for part, o in ((f'{kind}_upper', hip), (f'{kind}_lower', knee), (f'{kind}_foot', ankle)):
                 mesh(part, R[part]['v'], R[part]['f'], RSKIN, o); strands(part + '_fur', R[part], o, .0020 * thick)
-            # the pair lands one after the other, so all four legs read from the side
-            legs.append((hip, knee, ankle, off + ((.15 if kind == 'front' else .11) if s > 0 else 0), kind, s))
+            legs[kind, side] = (hip, knee, ankle)
 
     def apply(p):
-        a = p['stretch']
-        torso.rotation_euler = (.10 * a * math.sin(2 * math.pi * p['run'] + .6), 0, 0)
-        for hip, knee, ankle, off, kind, s in legs:
-            if p.get('walk'):                              # calm four-beat step instead of bounding
-                off = (0. if kind == 'front' else .30) + (.5 if hip.location.x > 0 else 0)
-            u = 2 * math.pi * (p['run'] + off)
-            sw, lift = math.cos(u), max(math.sin(u), 0) if kind == 'front' else max(-math.sin(u), 0)     # +1 reaching forward
-            if not p.get('walk') and (sw > 0) == (kind == 'hind'):
-                sw *= .50 if kind == 'hind' else .60          # gathered: the pairs pass close but never fold into one bundle
-            hip.rotation_euler = (-(1.05 if kind == 'front' else .95) * a * sw, 0, 0)
-            knee.rotation_euler = ((1.1 * lift - .25 * sw if kind == 'front' else -.55 * lift + .55 * sw) * a, 0, 0)
-            ankle.rotation_euler = ((.9 * lift if kind == 'front' else .85 * lift) * a - .55 * (hip.rotation_euler.x + knee.rotation_euler.x), 0, 0)
-            splay = .13 * (1 - a) * (1 if kind == 'hind' else .6)                 # at rest the far leg stands a little ahead
-            hip.rotation_euler.x -= splay * s; ankle.rotation_euler.x += splay * s
+        return stride(p, root, move, legs, skin)
 
     return apply
+
+
+def stride(p, root, move, legs, skin):
+    """Shared by hares, wolves and foxes: shift the root, set the joints, bend the trunk. Returns the trunk's pitch."""
+    turn, size, at = p['turn'], p['size'], Vector(p['at'])
+    c, s = math.cos(turn), math.sin(turn)
+    soil = p.get('floor')
+    floor = (lambda x, y: float(soil(at.x + size * (x * c - y * s), at.y + size * (x * s + y * c))) / size) if soil else None
+    shift, pitch, joints = move.frame(p.get('gait', 'walk'), p['walk'], p.get('cycle', 1.95), p.get('still', 0.), p.get('settle', 0.), p.get('crouch', 0.), floor)
+    root.location = at + size * Vector((-shift[0] * s, shift[0] * c, shift[1]))
+    root.rotation_euler.x += pitch
+    for key, (hip, a) in joints.items():
+        for o, r in zip(legs[key], a):
+            o.rotation_euler = (r, 0, 0)
+        legs[key][0].location.y, legs[key][0].location.z = hip
+    bend(skin, move.spine)
+    return pitch
 
 
 def raised(root, look, quality, thick):
@@ -172,7 +188,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
 
     def apply(p):
         root.location, root.rotation_euler, root.scale = p['at'], (p.get('lean', 0), 0, p['turn']), (p['size'],) * 3
-        head.location, head.scale = PIV, (1.12,) * 3
+        head.location, head.scale = PIV, (1.24,) * 3
         head.rotation_euler = (-p['pitch'], p['roll'], p['yaw'])
         jaw.location, jaw.rotation_euler = Vector(H.HINGE), (p['jaw'], 0, 0)
         for g in eyes:
@@ -209,8 +225,8 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
             e.matrix_basis = Matrix.Translation((s * .075, .050, .185)) @ lean @ Matrix.Rotation(math.pi + s * .30, 4, 'Z') @ Matrix.Scale(.80, 4)
         if arms:
             wave(p['arms'])
-        if full:
-            body(p)
+        if full:                                     # the head stays level while the trunk rocks under it
+            head.rotation_euler.x -= .85 * body(p)
         elif p['wind'] is not None:
             move_strands(body_fur, wind(B['body']['P'], p['wind'], .35))
 

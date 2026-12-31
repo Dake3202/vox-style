@@ -1,0 +1,134 @@
+"""Animal locomotion: planted feet, two-bone leg IK and a flexing spine. Pure numpy; angles are rotations about X.
+
+A gait is described over one cycle w. The body travels `cycle` units per cycle and every paw stays nailed to the
+spot where it lands until it lifts off, so nothing skates. Bodies face -Y; "forward" offsets are positive.
+"""
+import numpy as np
+from scipy.interpolate import CubicSpline
+
+
+def smooth(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def curve(*keys):
+    """Smooth periodic curve through (phase, value) keys."""
+    k = sorted(keys)
+    f = CubicSpline([a for a, _ in k] + [k[0][0] + 1], [b for _, b in k] + [k[0][1]], bc_type='periodic')
+    return lambda w: float(f(k[0][0] + (w - k[0][0]) % 1))
+
+
+ZERO = lambda w: 0.
+# land: phase at which the (left, right) paw touches down; duty: share of the cycle it carries weight
+# surge, rise, pitch (+ nose down), arch (+ rump tucked under): the body's own movement around its steady travel
+HOP = dict(front=dict(land=(.40, .47), duty=(.68, .66), lift=.17, push=.75, fold=1.25), hind=dict(land=(.80, .82), duty=(.55, .54), lift=.20, push=1.05, fold=1.15),
+           surge=curve((0, -.10), (.22, -.02), (.42, .06), (.62, .05), (.82, -.04)), rise=curve((0, -.13), (.18, -.05), (.36, .05), (.52, -.02), (.68, .02), (.84, -.07)),
+           pitch=curve((0, -.04), (.20, -.24), (.38, -.06), (.55, .13), (.72, .22), (.87, .08)), arch=curve((0, .62), (.20, .15), (.36, -.12), (.52, .05), (.70, .60), (.86, .78)))
+RUN = dict(front=dict(land=(.42, .52), duty=(.24, .24), lift=.26, push=.80, fold=1.45), hind=dict(land=(.94, .98), duty=(.23, .23), lift=.24, push=1.15, fold=1.2),
+           surge=ZERO, rise=curve((0, -.06), (.14, -.05), (.32, .13), (.50, -.04), (.64, -.03), (.82, .10)),
+           pitch=curve((0, .02), (.15, -.16), (.32, -.05), (.50, .12), (.66, .10), (.84, .06)), arch=curve((0, .75), (.18, .05), (.33, -.22), (.50, .0), (.70, .55), (.86, .95)))
+WALK = dict(front=dict(land=(.25, .75), duty=(.64, .64), lift=.26, push=.60, fold=1.15), hind=dict(land=(.0, .5), duty=(.64, .64), lift=.20, push=.55, fold=.75),
+            surge=ZERO, rise=lambda w: .028 * np.cos(4 * np.pi * (w - .07)), pitch=lambda w: .012 * np.sin(4 * np.pi * (w - .05)), arch=lambda w: .03 * np.sin(4 * np.pi * w))
+GALLOP = dict(front=dict(land=(.46, .60), duty=(.28, .28), lift=.55, push=.80, fold=1.35), hind=dict(land=(.95, .06), duty=(.30, .30), lift=.42, push=.75, fold=.95),
+              surge=ZERO, rise=curve((0, -.12), (.20, -.02), (.38, .10), (.56, -.10), (.72, .0), (.86, .12)),
+              pitch=curve((0, .03), (.18, -.11), (.36, -.05), (.56, .10), (.74, .10), (.88, .06)), arch=curve((0, .42), (.20, .0), (.36, -.16), (.56, .02), (.76, .38), (.90, .55)))
+GAITS = dict(hop=HOP, run=RUN, walk=WALK, gallop=GALLOP)
+
+
+def rot(a, y, z):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([y * c - z * s, y * s + z * c])
+
+
+class Spine:
+    """Torso bent in its own profile between y0 and y1; the front stays where it is."""
+
+    def __init__(self, y0, y1, z0, end):
+        self.y0, self.y1, self.z0 = y0, y1, z0
+        self.g = np.linspace(y0, end, 160)
+        self.set(0.)
+
+    def set(self, arch):
+        a = -arch * smooth((self.g - self.y0) / (self.y1 - self.y0)); d = np.diff(self.g)
+        m = .5 * (a[1:] + a[:-1])
+        self.a, self.cy, self.cz = a, self.y0 + np.r_[0, np.cumsum(np.cos(m) * d)], np.r_[0, np.cumsum(np.sin(m) * d)]
+
+    def __call__(self, y, z, ref=None):
+        """Bent positions; `ref` holds the spine station each point is attached to (default: its own y)."""
+        ref = y if ref is None else ref
+        a = np.interp(ref, self.g, self.a, left=0.); r = np.clip(ref, self.y0, self.g[-1])
+        cy, cz = np.interp(r, self.g, self.cy), np.interp(r, self.g, self.cz)
+        dy, dz = y - r, z - self.z0; c, s = np.cos(a), np.sin(a)
+        return cy + dy * c - dz * s, self.z0 + cz + dy * s + dz * c
+
+
+class Leg:
+    def __init__(self, L, toe, sole):
+        """toe: contact point beyond the ankle's foot vector; sole: height of that point above the ground at rest."""
+        self.at, self.U, self.L = np.array(L['at'], float), np.array(L['upper'][1:], float), np.array(L['lower'][1:], float)
+        self.F = np.array(L['foot'][1:], float) + toe; self.sole = sole
+        self.u, self.l = np.linalg.norm(self.U), np.linalg.norm(self.L)
+        self.bend = np.sign(self.U[0] * self.L[1] - self.U[1] * self.L[0])
+        self.rest = self.at[1:] + self.U + self.L + self.F
+
+    def solve(self, hip, toe, phi):
+        """Joint angles that put the toe on its mark with the foot at absolute pitch phi; the heel rises if the leg is too short."""
+        for _ in range(28):
+            D = toe - rot(phi, *self.F) - hip; d = np.linalg.norm(D)
+            if d < .992 * (self.u + self.l):
+                break
+            phi += .05
+        d = np.clip(d, abs(self.u - self.l) + .02 * self.u, .992 * (self.u + self.l))
+        a = np.arctan2(D[1], D[0]); k = np.arccos(np.clip((self.u ** 2 + d * d - self.l ** 2) / (2 * self.u * d), -1, 1))
+        au = a - self.bend * k
+        knee = hip + self.u * np.array([np.cos(au), np.sin(au)]); A = hip + d * np.array([np.cos(a), np.sin(a)])
+        w = lambda x: (x + np.pi) % (2 * np.pi) - np.pi
+        t1 = w(au - np.arctan2(self.U[1], self.U[0])); t2 = w(np.arctan2(*(A - knee)[::-1]) - np.arctan2(self.L[1], self.L[0]))
+        return t1, w(t2 - t1), w(phi - t2)
+
+
+def step(G, kind, side, w):
+    """Where a paw is in its cycle: (forward offset in cycles from under the hip, lift 0..1, foot pitch)."""
+    P = G[kind]; land, duty = P['land'][side], P['duty'][side]
+    n = np.floor(w - land); s = (w - land - n) / duty                 # 0..1 on the ground
+    mark = n + land + duty / 2                                       # world position of the print, in cycles
+    if s <= 1:
+        return mark - w, 0., P['push'] * smooth((s - .55) / .45) ** 1.3
+    q = (s - 1) * duty / (1 - duty)
+    lift = np.sin(np.pi * q ** .85) ** 1.15
+    phi = np.interp(q, [0, .30, .55, .82, 1], [P['push'], P['fold'], .55 * P['fold'], -.18, 0])
+    return mark + smooth(q * 1.04) - w, lift, phi
+
+
+class Mover:
+    """Whole-body solver. frame(p) -> root offset (y, z), pitch, and per leg: hip (y, z) and the three joint angles."""
+
+    def __init__(self, front, hind, spine, ground, pivot, scapula):
+        self.legs, self.spine, self.ground, self.pivot, self.scapula = dict(front=front, hind=hind), spine, ground, np.array(pivot, float), scapula
+
+    def frame(self, gait, w, cycle, still=0., settle=0., crouch=0., floor=None):
+        """still: 0 moving, 1 standing square; settle: puts a raised paw down where it is, for a halt in mid-stride."""
+        G, m = GAITS[gait], 1 - still
+        pitch, arch = m * G['pitch'](w), m * G['arch'](w) + still * crouch
+        off = np.array([-m * G['surge'](w) * cycle, m * G['rise'](w) - crouch * .12])
+        self.spine.set(arch)
+        shift = self.pivot - rot(pitch, *self.pivot) + off             # root origin moves so that the trunk turns about its middle
+        legs = {}
+        for kind, L in self.legs.items():
+            hy, hz = self.spine(np.array([L.at[1]]), np.array([L.at[2]])); hip = np.array([hy[0], hz[0]])
+            for side in (0, 1):
+                f, lift, phi = step(G, kind, side, w)
+                f, lift, phi = f * m * cycle, lift * m * (1 - settle) * G[kind]['lift'], phi * m * (1 - settle)
+                toe = np.array([L.rest[0] - f, self.ground + L.sole + lift])
+                if floor:
+                    toe[1] += floor((2 * side - 1) * L.at[0], toe[0])
+                h = hip + [-self.scapula * f, 0] if kind == 'front' else hip
+                legs[kind, side] = (h, L.solve(h, rot(-pitch, *(toe - shift)), phi - pitch))
+        return shift, pitch, legs
+
+
+def hops(n, rest=.28):
+    """Cycle count for n hops of time: each bound is one smooth effort, then the hare sits a moment."""
+    k = np.floor(n)
+    return float(k + smooth((n - k) / (1 - rest)))

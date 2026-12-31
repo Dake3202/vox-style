@@ -1,6 +1,7 @@
 """Shot 22, 4 s: the full moon again. The leader himself walks along the row; foxes watch from the trees."""
 import math
 import numpy as np
+from rigs.gait import hops
 from .shot01 import FPS, SIZE, blink, ease  # noqa: F401
 
 DUR = 4.0
@@ -14,17 +15,17 @@ FOXES = [(-3.9, 4.3), (-1.9, 5.0), (.3, 4.6), (2.4, 5.1), (4.4, 4.4)]
 
 
 def pose(t):
-    x = -2.7 + .95 * t
-    g = 1.25 * t
-    lead = dict(at=(x, -1.2, GROUND + 1.08 * 1.15 + .015 * math.cos(4 * math.pi * g)), turn=math.pi / 2 - .10, size=1.15, lean=0, run=g, walk=True, stretch=.42, yaw=.42 * math.sin(.8 * t - .8) + .10, pitch=-.12 + .03 * math.sin(4 * math.pi * g), roll=0,
-                jaw=0, look_x=.25, look_z=-.1, open=.66 - blink(t, 1.6) * .6, frown=.42, ears=[(.22, .14), (.26, .15)], wind=None)
+    g = hops(t / 1.25 + .15)                                       # three unhurried hops along the row
+    x = -2.65 + 1.265 * g
+    lead = dict(at=(x, -1.2 - .1 * (x + 1), GROUND + 1.08 * 1.15), turn=math.pi / 2 - .10, size=1.15, lean=0, gait='hop', walk=g, cycle=1.1, yaw=.42 * math.sin(.8 * t - .8) + .10, pitch=-.12, roll=0,
+                jaw=0, look_x=.25, look_z=-.1, open=.66 - blink(t, 1.6) * .6, frown=.42, ears=[(.26 + .16 * math.sin(2 * math.pi * g), .14), (.30 + .16 * math.sin(2 * math.pi * g - .5), .15)], wind=None)
     row = []
     for h in ROW:
         near = math.exp(-((x + .9 - h['x']) / .9) ** 2); side = np.clip((x + .6 - h['x']) / 2.5, -1, 1)
         row.append(dict(at=(h['x'], h['y'], GROUND + 1.42 * h['size'] + .003 * math.sin(t * 4 + h['ph'])), turn=h['turn'], size=h['size'], lean=.05 * near, yaw=.35 * side * (1 - near) + .010 * near * math.sin(t * 43 + h['ph']),
                         pitch=-.12 - .28 * near, roll=.04 * math.sin(h['ph']), jaw=-.02, look_x=.35 * side, look_z=.05 - .35 * near, open=.90 - .45 * near - blink(t, .4 + h['ph'] * .5) * .9, frown=-.05 + .15 * near,
                         ears=[(.15 + .70 * near, .20 + .10 * near), (.12 + .70 * near, .22 + .10 * near)], wind=None))
-    return dict(lead=lead, row=row, cam=x, t=t)
+    return dict(lead=lead, row=row, cam=-2.7 + .95 * t, t=t)
 
 
 def pan(t):
@@ -55,7 +56,7 @@ def stage(quality):
     cam = kit.camera(48, 5.6)
 
     def apply(p):
-        lead(p['lead'])
+        lead(dict(p['lead'], floor=ground.height))
         for h, q in zip(row, p['row']):
             h(q)
         for q, i in eyes:

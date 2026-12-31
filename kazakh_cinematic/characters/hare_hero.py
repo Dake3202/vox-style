@@ -31,10 +31,11 @@ def skull_fn(p):
     """Whole head with a closed mouth; head_fn and jaw_fn cut it in two along the lips."""
     q = mirror(p)
     d = sdf.ellipsoid(q, (0, .02, .085), (.158, .205, .155))
-    d = sdf.union(d, sdf.capsule(q, (0, -.10, .035), (0, -.300, -.048), .128, .066), .09)
-    d = sdf.union(d, sdf.ellipsoid(q, (.078, -.065, -.045), (.078, .125, .092)), .08)          # cheek
-    d = sdf.union(d, sdf.ellipsoid(q, (.027, -.330, -.074), (.041, .048, .037)), .025)         # whisker pads
-    d = sdf.union(d, sdf.capsule(q, (0, -.10, -.105), (0, -.292, -.116), .070, .036), .035)    # chin
+    d = sdf.union(d, sdf.capsule(q, (0, -.10, .036), (0, -.284, -.036), .127, .080), .08)       # deep, blunt muzzle
+    d = sdf.union(d, sdf.ellipsoid(q, (0, -.225, .028), (.050, .125, .062)), .05)               # arched bridge of the nose
+    d = sdf.union(d, sdf.ellipsoid(q, (.086, -.050, -.062), (.086, .140, .118)), .08)          # full cheek
+    d = sdf.union(d, sdf.ellipsoid(q, (.031, -.322, -.074), (.046, .056, .042)), .025)         # whisker pads
+    d = sdf.union(d, sdf.capsule(q, (0, -.08, -.125), (0, -.272, -.124), .082, .049), .04)     # rounded chin
     d = sdf.union(d, sdf.capsule(q, (.050, -.200, .118), (.120, -.130, .126), .012, .012), .08)  # brow
     return sdf.carve(d, sdf.ellipsoid(q, EYE + [.030, -.045, 0], (.050, .045, .036)), .03)
 
@@ -58,10 +59,10 @@ def nose_fn(p):
 
 def body_fn(p, forelegs=True):
     q = mirror(p)
-    d = sdf.capsule(q, (0, .055, -.02), (0, .10, -.42), .122, .168)
-    d = sdf.union(d, sdf.ellipsoid(q, (0, .12, -.64), (.225, .220, .28)), .12)              # chest and shoulders
-    d = sdf.union(d, sdf.ellipsoid(q, (0, .29, -1.02), (.255, .34, .43)), .16)
-    d = sdf.union(d, sdf.ellipsoid(q, (.215, .16, -1.15), (.120, .27, .26)), .035)          # haunch
+    d = sdf.capsule(q, (0, .065, -.04), (0, .120, -.40), .150, .205)
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .13, -.62), (.245, .245, .30)), .14)              # chest and shoulders
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .30, -1.00), (.280, .37, .45)), .16)
+    d = sdf.union(d, sdf.ellipsoid(q, (.235, .15, -1.15), (.130, .29, .27)), .035)          # haunch
     d = sdf.union(d, sdf.capsule(q, (.25, .06, -1.42), (.265, -.26, -1.42), .056, .050), .03)
     if forelegs:
         d = sdf.union(d, sdf.capsule(q, (.120, .0, -.62), (.098, -.150, -1.34), .080, .044), .04)
@@ -129,7 +130,7 @@ def build(look, quality=1., seed=21, back=False, forelegs=True):
     out['nose'] = dict(v=v, f=f)
     v, f = sdf.mesh(lambda p: body_fn(p, forelegs), (-.62, -.45, -1.7), (.62, .75, .22), .022)
     P, r = groom(v, f, int(90000 * quality), lambda p: np.stack([p[:, 0] * .7, .05 + 0 * p[:, 0], -1 + 0 * p[:, 0]], 1),
-                 lambda p: (.050 + .055 * smooth(-p[:, 2], .25, .6)) * (1 - .72 * np.maximum(limb(p), smooth(-p[:, 2], 1.32, 1.38))), lambda p: np.full(len(p), .30), rng, clump=45, frizz=.10,
+                 lambda p: (.058 + .050 * smooth(-p[:, 2], .15, .5)) * (1 - .72 * np.maximum(limb(p), smooth(-p[:, 2], 1.32, 1.38))), lambda p: np.full(len(p), .30), rng, clump=45, frizz=.10,
                  density=lambda c: np.ones(len(c)) if back else (c[:, 1] < .5) * 1.)          # the back is bare unless a camera sees it
     b, t = colour(r, np.maximum(.95 * smooth(-r[:, 1], -.06, .02) * (1 - smooth(np.abs(r[:, 0]), .055, .115)) * (1 - limb(r)), .45 * smooth(-r[:, 2], 1.30, 1.40)))
     gap = (.55 * smooth(-r[:, 2], .85, 1.0) * (1 - limb(r)) * (np.abs(r[:, 0]) < .20) * (r[:, 1] < .15))[:, None]      # shade behind the forelegs

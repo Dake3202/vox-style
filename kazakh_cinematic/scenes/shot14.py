@@ -14,7 +14,7 @@ def pose(t):
     f = t + .12
     kick = math.sin(2 * math.pi * 1.7 * t)
     legs = dict(front=((-1.55 + .35 * kick, .55), (-1.30 - .35 * kick, .75)), hind=((-.75 - .3 * kick, .70), (-.45 + .3 * kick, .85)))
-    wolf = dict(at=(.75 + .25 * t, 4.6 + .5 * t, -2.6 - 1.6 * f - 3.3 * f * f), turn=-.12 + .22 * t, tilt=-.72 - .22 * t, size=1., walk=0, stride=.3, gallop=0., breath=0, hold=1., legs=legs,
+    wolf = dict(at=(.75 + .25 * t, 4.6 + .5 * t, -2.6 - 1.6 * f - 3.3 * f * f), turn=-.12 + .22 * t, tilt=-.72 - .22 * t, size=1., walk=0, still=1., breath=0, hold=1., legs=legs,
                 head_at=(0, 0, 0), yaw=.10 * math.sin(3 * t), pitch=.10, roll=.10 * math.sin(2.2 * t), jaw=.42 - .12 * t, lid=.04, gaze_x=0, gaze_z=.12, ear_l=(0, .5), ear_r=(0, .5), wind=t * 4)
     hare = dict(at=(-.62, 0, .004 * math.sin(4 * t)), turn=math.pi - .24, size=.95, lean=.16, yaw=.02, pitch=-.38 - .05 * ease(t, 0, 1.6), roll=0, jaw=0, look_x=0, look_z=-.2, open=.8, frown=.0,
                 ears=[(.35 + .25 * ease(t, 0, .8), .16), (.30 + .30 * ease(t, .1, 1.), .18)], wind=t * 1.6)

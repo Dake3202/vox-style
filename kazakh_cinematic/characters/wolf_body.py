@@ -63,6 +63,12 @@ def paint(root, w):
     return DARK * (1 - w) + (CHAR * .4 + GREY * .6) * w, CHAR * 1.15 * (1 - w) + PALE * .8 * w
 
 
+def shade(part, k):
+    """The coat pales evenly down the leg (k: 0 at the upper joint, 1 at the lower one), so the joints leave no seam."""
+    a, b = dict(upper=(.10, .16), lower=(.16, .27), foot=(.27, .42))[part.split('_')[1]]
+    return a + (b - a) * smooth(k, 0., 1.)
+
+
 def build(quality=1., seed=17, torso_fn=torso_fn):
     rng = np.random.default_rng(seed)
     out = {}
@@ -77,15 +83,15 @@ def build(quality=1., seed=17, torso_fn=torso_fn):
     w = .42 * smooth(-r[:, 2], .30, .85) + .30 * ruff(r) * smooth(-r[:, 2], -.05, .45) + .14 * (rng.random(len(r)) < .2)
     b, t = paint(r, w)
     out['torso'] = dict(v=v, f=f, P=P, base=b, tip=t)
-    for name, L, r0, r1, l0, l1, rf in (('front', FRONT, .30, .19, .175, .118, .112), ('hind', HIND, .42, .20, .200, .105, .100)):
+    for name, L, r0, r1, l0, l1, rf in (('front', FRONT, .30, .19, .175, .118, .112), ('hind', HIND, .42, .20, .200, .125, .118)):
         for part, fn, seg, n, ln in ((f'{name}_upper', upper_fn(L['upper'], r0, r1), L['upper'], 26000, .15), (f'{name}_lower', lower_fn(L['lower'], l0, l1), L['lower'], 22000, .115),
                                      (f'{name}_foot', foot_fn(L['foot'], rf), L['foot'], 16000, .045)):
             lo, hi = np.minimum(0, seg) - [.42, .50, .50], np.maximum(0, seg) + [.42, .46, .46]
             v, f = sdf.mesh(fn, lo, hi, .022)
             down = np.asarray(seg, float) / np.linalg.norm(seg)
             P, r = groom(v, f, int(n * quality), lambda p: down + [0, .30, 0] + 0 * p,
-                         lambda p, ln=ln: ln * (.6 + .4 * smooth(p[:, 2], -.6, -.1)) + (.11 if 'foot' not in part else .02) * smooth(p[:, 1] - seg[1] * np.clip(p[:, 2] / seg[2], 0, 1), .03, .16),      # feathering behind
+                         lambda p, ln=ln, z=seg[2]: ln * (.6 + .4 * smooth(p[:, 2], -.6, -.1)) + (.075 * smooth(p[:, 2], z * .75, z * .05) if 'foot' in part else 0) + (.11 if 'foot' not in part else .02) * smooth(p[:, 1] - seg[1] * np.clip(p[:, 2] / seg[2], 0, 1), .03, .16),      # feathering behind
                          lambda p: np.full(len(p), .20), rng, clump=45)
-            b, t = paint(r, dict(upper=.10, lower=.22, foot=.38)[part.split('_')[1]] + .14 * (rng.random(len(r)) < .2))
+            b, t = paint(r, shade(part, r[:, 2] / seg[2]) + .14 * (rng.random(len(r)) < .2))
             out[part] = dict(v=v, f=f, P=P, base=b, tip=t)
     return out

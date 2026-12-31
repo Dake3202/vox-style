@@ -7,7 +7,7 @@ from .shot03 import GROUND
 DUR = 3.0
 BACKDROP = dict(seed=41, moon=(.70, .19), moon_r=.13)
 MOUTH = [0] * 999
-SPEED, HARE, WOLF = 5.2, 2.5, 1.65                 # units a second; bounds a second
+SPEED, HARE, WOLF = 5.2, 2.10, 3.15                # units a second; units a bound
 SNAPS = (.95, 2.05)
 
 
@@ -16,13 +16,13 @@ def pose(t):
     snap = max(math.exp(-((t - s) / .16) ** 2) for s in SNAPS)
     gape = max(math.exp(-((t - s + .22) / .15) ** 2) for s in SNAPS)
     dodge = sum(ease(t, s - .12, s + .20) for s in SNAPS)
-    g, w = HARE * t + .1, WOLF * t
-    air = .5 - .5 * math.cos(4 * math.pi * g + .4)
-    hare = dict(at=(x + .30 * dodge - .10 * math.cos(2 * math.pi * g), -.45 - .25 * math.sin(math.pi * dodge), GROUND + 1.08 * .95 + .13 * air), turn=math.pi / 2, size=.95, lean=.05 * math.sin(2 * math.pi * g),
-                run=g, stretch=1., yaw=-.05, pitch=.03 * math.sin(2 * math.pi * g + 1), roll=0, jaw=.05, look_x=-.35, look_z=0, open=.92, frown=.30,
-                ears=[(1.12 + .10 * math.sin(4 * math.pi * g), .12), (1.05 + .10 * math.sin(4 * math.pi * g + .8), .14)], wind=None)
+    hx = x + .30 * dodge; g = hx / HARE + .1
+    hare = dict(at=(hx, -.45 - .25 * math.sin(math.pi * dodge), GROUND + 1.08 * .95), turn=math.pi / 2, size=.95, lean=0,
+                gait='run', walk=g, cycle=HARE / .95, yaw=-.05, pitch=.03 * math.sin(2 * math.pi * g + 1), roll=0, jaw=.05, look_x=-.35, look_z=0, open=.92, frown=.30,
+                ears=[(1.12 + .10 * math.sin(2 * math.pi * g), .12), (1.05 + .10 * math.sin(2 * math.pi * g + .8), .14)], wind=None)
     lunge = .75 * ease(t, .2, .9) - .55 * ease(t, 1.0, 1.5) + .60 * ease(t, 1.45, 2.0) - .45 * ease(t, 2.1, 2.7)
-    wolf = dict(at=(x - 3.35 + lunge, .45, .06 * math.sin(2 * math.pi * w + .5) - .05), turn=math.pi / 2, size=1., walk=w, stride=.62, gallop=1., breath=0,
+    wx = x - 3.35 + lunge; w = wx / WOLF
+    wolf = dict(at=(wx, .45, 0), turn=math.pi / 2, size=1., gait='gallop', walk=w, cycle=WOLF, breath=0,
                 head_at=(0, -.12 - .15 * snap, -.50 + .06 * math.sin(2 * math.pi * w)), yaw=-.22, pitch=-.10 + .10 * gape - .14 * snap, roll=.06 * snap,
                 jaw=.10 + .42 * gape - .12 * snap, lid=.22, gaze_x=.05, gaze_z=-.25, ear_l=(0, .30), ear_r=(0, .36), wind=t * 2.4)
     return dict(hare=hare, wolf=wolf, x=x, t=t, cam=0.)
@@ -52,7 +52,7 @@ def stage(quality):
     cam = kit.camera(46, 5.6)
 
     def apply(p):
-        wolf(p['wolf']); hare(p['hare'])
+        wolf(dict(p['wolf'], floor=ground.height)); hare(dict(p['hare'], floor=ground.height))
         x, t = p['x'], p['t']
         for o, h in zip(rig, home):
             o.location.x = h.x + x

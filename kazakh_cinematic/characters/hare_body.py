@@ -12,11 +12,11 @@ HIND = dict(at=np.array([.165, 1.06, -.26]), upper=np.array([0, -.27, -.32]), lo
 
 def torso_fn(p):
     q = p.copy(); q[..., 0] = np.abs(q[..., 0])
-    d = sdf.capsule(q, (0, .05, .00), (0, .38, -.18), .118, .180)
-    d = sdf.union(d, sdf.ellipsoid(q, (0, .50, -.22), (.190, .33, .225)), .12)
-    d = sdf.union(d, sdf.ellipsoid(q, (0, .97, -.13), (.195, .42, .215)), .16)
+    d = sdf.capsule(q, (0, .06, -.03), (0, .38, -.18), .148, .205)
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .50, -.22), (.205, .34, .245)), .12)
+    d = sdf.union(d, sdf.ellipsoid(q, (0, .95, -.12), (.215, .44, .245)), .16)
     d = sdf.union(d, sdf.ellipsoid(q, (.120, 1.08, -.20), (.110, .23, .20)), .08)
-    return sdf.union(d, sdf.ellipsoid(q, (0, 1.42, -.06), (.075, .105, .090)), .05)
+    return sdf.union(d, sdf.ellipsoid(q, (0, 1.42, -.05), (.080, .100, .095)), .05)
 
 
 def upper_fn(seg, r0, r1):
@@ -42,6 +42,12 @@ def foot_fn(seg, r, paw):
     return fn
 
 
+def shade(part, k):
+    """The coat pales evenly down the leg, so the joints leave no seam."""
+    a, b = dict(upper=(.06, .16), lower=(.16, .34), foot=(.34, .58))[part.split('_')[1]]
+    return a + (b - a) * smooth(k, 0., 1.)
+
+
 def build(look, quality=1., seed=23):
     L = LOOKS[look]; coat, pale = L['coat'], L['pale']
     rng = np.random.default_rng(seed)
@@ -59,11 +65,11 @@ def build(look, quality=1., seed=23):
     k = (smooth(r[:, 2], -.02, .06) * (1 - smooth(np.abs(r[:, 0]), .03, .09)) * smooth(r[:, 1], .05, .2) * .8)[:, None]      # dark line down the back
     b, t = b * (1 - k) + DARK * k, t * (1 - k) + DARK * 2 * k
     out['torso'] = dict(v=v, f=f, P=P, base=b, tip=t)
-    for name, S, r0, r1, l1, rf, paw in (('front', FRONT, .082, .052, .036, .040, .06), ('hind', HIND, .155, .072, .038, .044, .22)):
+    for name, S, r0, r1, l1, rf, paw in (('front', FRONT, .082, .052, .036, .040, .06), ('hind', HIND, .155, .086, .044, .046, .22)):
         for part, fn, seg, n, ln in ((f'{name}_upper', upper_fn(S['upper'], r0, r1), S['upper'], 14000, .045), (f'{name}_lower', lower_fn(S['lower'], r1 * 1.05, l1), S['lower'], 11000, .032), (f'{name}_foot', foot_fn(S['foot'], rf, paw), S['foot'], 9000, .020)):
             lo, hi = np.minimum(0, seg) - [.16, .32, .20], np.maximum(0, seg) + [.16, .32, .28]
             v, f = sdf.mesh(fn, lo, hi, .012)
-            P, r = groom(v, f, int(n * quality), lambda p, s=seg: np.tile(np.array(s, float) / np.linalg.norm(s) + [0, .20, 0], (len(p), 1)), lambda p, ln=ln: np.full(len(p), ln), lambda p: np.full(len(p), .18), rng, clump=35)
-            b, t = colour(r, np.full(len(r), dict(upper=.10, lower=.22, foot=.55)[part.split('_')[1]]))
+            P, r = groom(v, f, int(n * quality), lambda p, s=seg: np.tile(np.array(s, float) / np.linalg.norm(s) + [0, .20, 0], (len(p), 1)), lambda p, ln=ln, z=seg[2]: ln + (.016 * smooth(p[:, 2], z, 0.) if 'foot' in part else 0 * p[:, 2]), lambda p: np.full(len(p), .18), rng, clump=35)
+            b, t = colour(r, shade(part, r[:, 2] / seg[2]))
             out[part] = dict(v=v, f=f, P=P, base=b, tip=t)
     return out

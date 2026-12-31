@@ -14,7 +14,7 @@ MOUTH = json.loads(_env.read_text()) if _env.exists() else [0] * 999
 def pose(t):
     m = MOUTH[min(int(round(t * FPS)), len(MOUTH) - 1)]
     near, br = ease(t, 0, .9), math.sin(2 * math.pi * t / 2.6)
-    fox = dict(at=(-.68 + .10 * near, .24, .10 + .008 * br), turn=math.pi / 2 - .52, size=.86, walk=0, stride=0, breath=br, head_at=(0, 0, .02 + .01 * br), yaw=.06 + .05 * math.sin(.9 * t), pitch=-.10 + .03 * m, roll=.10 + .05 * math.sin(.8 * t),
+    fox = dict(at=(-.68 + .10 * near, .24, .10 + .008 * br), turn=math.pi / 2 - .52, size=.86, walk=0, still=1., breath=br, head_at=(0, 0, .02 + .01 * br), yaw=.06 + .05 * math.sin(.9 * t), pitch=-.10 + .03 * m, roll=.10 + .05 * math.sin(.8 * t),
                jaw=-.080 + .20 * m, lid=.44 + .10 * ease(t, 2.4, 3.0) + .45 * max(blink(t, .55), blink(t, 2.35)), gaze_x=.12, gaze_z=-.05, ear_l=(0, .05), ear_r=(0, .05 + .1 * blink(t, 2.3, .3)), wind=t)
     fear = .006 * math.sin(t * 39)
     hare = dict(at=(.66, -.06, -.06), turn=.42, size=.94, lean=0, yaw=.16 + fear, pitch=-.20 - .06 * ease(t, 2.6, 3.4), roll=.05 + fear, jaw=0, look_x=-.30 + .24 * ease(t, 2.7, 3.2), look_z=-.05 - .15 * ease(t, 2.9, 3.6),

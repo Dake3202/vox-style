@@ -1,11 +1,45 @@
-"""Join finished shots into one MP4.   python scripts/join.py OUT shot01 shot02 ... endcard"""
+"""Join finished shots into one MP4.   python scripts/join.py OUT shot01 shot02 ... endcard
+
+Every shot is brought to the same loudness and its sound is cut or padded to the exact
+picture length, so lip sync cannot drift over the film.
+"""
+import json
 import pathlib
+import re
 import subprocess
 import sys
 
 F = pathlib.Path(__file__).resolve().parents[1] / 'final'
-names = sys.argv[2:]
-n = len(names)
-pads = ''.join(f'[{i}:v][{i}:a]' for i in range(n))
-subprocess.run(['ffmpeg', '-v', 'error', '-y', *sum((['-i', str(F / f'{s}_test.mp4')] for s in names), []), '-filter_complex', f'{pads}concat=n={n}:v=1:a=1[v][a]',
-                '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', sys.argv[1]], check=True)
+TARGET, MAX_GAIN = -16.0, 4.0
+
+
+def frames(p):
+    """Number of picture frames (the film runs at 24 fps)."""
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'json', p],
+                       check=True, capture_output=True, text=True)
+    return int(json.loads(r.stdout)['streams'][0]['nb_read_packets'])
+
+
+def gain(p):
+    """dB that brings this shot to TARGET; quiet shots are lifted by MAX_GAIN at most."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', p, '-af', 'ebur128', '-f', 'null', '-'], check=True, capture_output=True, text=True)
+    lufs = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r.stderr)[-1])
+    return max(-MAX_GAIN, min(MAX_GAIN, TARGET - lufs))
+
+
+def main(out, names):
+    paths = [str(F / f'{s}_test.mp4') for s in names]
+    chains, pads = [], ''
+    for i, p in enumerate(paths):
+        sec, g = frames(p) / 24, gain(p)
+        print(f'{names[i]:8} {sec:6.3f} s  {g:+.1f} dB')
+        chains.append(f'[{i}:v]fps=24,setsar=1,setpts=PTS-STARTPTS[v{i}]')
+        chains.append(f'[{i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={g:.2f}dB,alimiter=limit=0.84:level=0,apad,atrim=0:{sec:.6f},asetpts=PTS-STARTPTS[a{i}]')
+        pads += f'[v{i}][a{i}]'
+    graph = ';'.join(chains) + f';{pads}concat=n={len(paths)}:v=1:a=1[v][a]'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *sum((['-i', p] for p in paths), []), '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
+                    '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out], check=True)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2:])

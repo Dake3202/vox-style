@@ -23,8 +23,8 @@ def pose(t):
     lunge = .75 * ease(t, .2, .9) - .55 * ease(t, 1.0, 1.5) + .60 * ease(t, 1.45, 2.0) - .45 * ease(t, 2.1, 2.7)
     wx = x - 3.35 + lunge; w = wx / WOLF
     wolf = dict(at=(wx, .45, 0), turn=math.pi / 2, size=1., gait='gallop', walk=w, cycle=WOLF, breath=0,
-                head_at=(0, -.12 - .15 * snap, -.50 + .06 * math.sin(2 * math.pi * w)), yaw=-.22, pitch=-.10 + .10 * gape - .14 * snap, roll=.06 * snap,
-                jaw=.10 + .42 * gape - .12 * snap, lid=.22, gaze_x=.05, gaze_z=-.25, ear_l=(0, .30), ear_r=(0, .36), wind=t * 2.4)
+                head_at=(0, -.12 - .15 * snap, -.22 + .06 * math.sin(2 * math.pi * w)), yaw=-.22, pitch=-.10 + .10 * gape - .14 * snap, roll=.06 * snap,
+                jaw=.10 + .42 * gape - .12 * snap, lid=.22, gaze_x=.05, gaze_z=-.25, ear_l=(0, -.15), ear_r=(0, .25), wind=t * 2.4)
     return dict(hare=hare, wolf=wolf, x=x, t=t, cam=0.)
 
 
@@ -35,9 +35,9 @@ def pan(t):
 def stage(quality):
     from environments import ground, log
     from rigs import hare_rig, kit, wolf_rig
-    wolf = wolf_rig.make(quality * .9, full=True)
+    wolf = wolf_rig.make(quality * .9, full=True, profile=True)
     hare = hare_rig.make('hero', 'young', quality * .6, 21, 1.35, full=True)
-    ground.make(GROUND, -9, 24, [(-5.8, -1.6, 21000, .38, .010), (-1.6, 1.6, 20000, .22, .009), (1.6, 6.5, 24000, .40, .012)])
+    ground.make(GROUND, -9, 24, [(-7.6, -1.6, 29000, .38, .010), (-1.6, 1.6, 20000, .22, .009), (1.6, 6.5, 24000, .40, .012)])
     rng = np.random.default_rng(8)
     for i, x in enumerate(np.arange(-7, 23, 2.6)):
         y = 2.9 + 2.6 * (i % 2) + rng.uniform(-.3, .3)
@@ -57,6 +57,6 @@ def stage(quality):
         for o, h in zip(rig, home):
             o.location.x = h.x + x
         jx, jz = .035 * math.sin(t * 19) + .02 * math.sin(t * 31), .040 * math.sin(t * 23 + 1)
-        kit.aim(cam, (x - 1.55 + jx, -9.1, -.72 + jz), (x - 1.70 + jx, 0, -1.02 + jz), (x - 1.5, -.2, -1.))
+        kit.aim(cam, (x - 2.45 + jx, -11.6, -.52 + jz), (x - 2.60 + jx, 0, -.74 + jz), (x - 1.5, -.2, -1.))
 
     return apply

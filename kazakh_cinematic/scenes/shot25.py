@@ -17,7 +17,7 @@ def pose(t):
     m = MOUTH[min(int(round(t * FPS)), len(MOUTH) - 1)]
     q = min(t / LAND, 1); land = math.exp(-max(t - LAND, 0) * 9) * (t >= LAND)
     up = ease(t, LAND + .08, 1.12); s = .62
-    leap = dict(at=(-1.9 + 1.95 * q, -.75, GROUND + 1.08 * s + .40 * q * (1 - q)), turn=1.5 - .75 * ease(q, .5, 1.), size=s, lean=0, gait='run', walk=.14 + .81 * q, cycle=2.4 / s * .62, yaw=0, pitch=.05, roll=0, jaw=.05, look_x=0, look_z=0,
+    leap = dict(at=(-1.9 + 1.95 * q, -.75, GROUND + 1.08 * s + .40 * q * (1 - q) - .17 * ease(q, .55, 1.)), turn=1.5 - .75 * ease(q, .5, 1.), size=s, lean=0, gait='run', walk=.14 + .81 * q, cycle=2.4 / s * .62, yaw=0, pitch=.05, roll=0, jaw=.05, look_x=0, look_z=0,
                 open=.95, frown=.30, ears=[(.95 - .3 * q, .16), (1.0 - .3 * q, .18)], wind=None)        # one real bound, then he rears up in front of her
     rear = ease(t, LAND - .02, LAND + .42); stoop = .72 * (1 - rear)                # he lands low, trunk level, and straightens from there
     kid = dict(at=(.05, -.75, GROUND + 1.42 * s * math.cos(stoop) - .02 * (1 - rear)), turn=.70 * (1 - ease(t, LAND, LAND + .45)) + .05, size=s, lean=stoop - .04 * up, yaw=.03 * math.sin(3 * t), pitch=.05 + .95 * stoop + .07 * m + .05 * up, roll=.02 * math.sin(7 * t) * up, jaw=.05 - .03 * up + .36 * m,

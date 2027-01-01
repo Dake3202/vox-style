@@ -60,7 +60,7 @@ def mouth_px(p):
 def stage(quality):
     from environments import ground
     from rigs import hare_rig, kit, wolf_rig
-    wolf = wolf_rig.make(quality, full=True)
+    wolf = wolf_rig.make(quality, full=True, profile=True)
     hares = [hare_rig.make(f'hare{i}', h['look'], quality * .26, 21 if h['look'] == 'young' else 33, 1.9) for i, h in enumerate(ROW)]
     ground.make(GROUND, -9, 11, [(-5.6, -2.7, 8000, .55, .010), (-2.7, 1.2, 9000, .32, .009), (1.2, 6.5, 10000, .40, .012)])
     kit.lamp('moon_rim', 'AREA', 5200, (1, .58, .26), (1.0, 6.5, 4.2), (0, 0, -.4), 1.8)

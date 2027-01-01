@@ -56,7 +56,7 @@ def full_body(root, quality, look='wolf', profile=False):
 
 
 def make(quality=1., full=False, look='wolf', profile=False):
-    """profile: a wolf seen only as a shadow, where the outline alone has to say 'wolf'."""
+    """profile: the lean wolf seen from the side: level back, short throat fur, tall ears, small nose."""
     vixen = look == 'fox'
     W = (fox if vixen else wolf).build(quality)
     shape = wolf_body.blunt if full and not vixen else np.array

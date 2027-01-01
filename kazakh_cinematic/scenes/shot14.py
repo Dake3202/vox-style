@@ -24,7 +24,7 @@ def pose(t):
 def stage(quality):
     from environments import cliff
     from rigs import hare_rig, kit, wolf_rig
-    wolf = wolf_rig.make(quality * .8, full=True)
+    wolf = wolf_rig.make(quality * .8, full=True, profile=True)
     hare = hare_rig.make('hero', 'young', quality, 21)
     cliff.make((0, -3.15), (7.0, 3.6), GROUND, 9, seed=8, grass=70000, blade=.24)
     cliff.make((.5, 14.5), (20.0, 3.8), GROUND + 2.2, 27, seed=5, grass=11000)

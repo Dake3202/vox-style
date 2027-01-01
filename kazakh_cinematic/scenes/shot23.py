@@ -30,7 +30,7 @@ def stage(quality):
     for o in set(kit.bpy.data.objects) - before:            # only his shadow is in the picture
         o.visible_camera = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
     before = set(kit.bpy.data.objects)
-    hare = hare_rig.make('hero', 'young', quality * .8, 21, 1.2, full=True)
+    hare = hare_rig.make('hero', 'young', quality * .8, 21, 1.8, full=True)
     own = [o for o in set(kit.bpy.data.objects) - before if o.data]
     for o in own:
         o.visible_shadow = False

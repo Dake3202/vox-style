@@ -12,6 +12,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TARGET, MAX_GAIN = -16.0, 4.0
+AS_MIXED = ('shot28',)                          # the title hit is mixed softer on purpose: do not lift it back
 
 
 def frames(p):
@@ -34,7 +35,7 @@ def main(out, names):
     n = len(names)
     chains, pads = [], ''
     for i, p in enumerate(paths):
-        sec, g = frames(p) / 24, gain(mixes[i])
+        sec, g = frames(p) / 24, 0. if names[i] in AS_MIXED else gain(mixes[i])
         print(f'{names[i]:8} {sec:6.3f} s  {g:+.1f} dB')
         chains.append(f'[{i}:v]fps=24,setsar=1,setpts=PTS-STARTPTS[v{i}]')
         chains.append(f'[{n + i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={g:.2f}dB,alimiter=limit=0.84:level=0,apad,atrim=0:{sec:.6f},asetpts=PTS-STARTPTS[a{i}]')

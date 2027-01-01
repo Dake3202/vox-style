@@ -19,7 +19,7 @@ def pose(t):
     step = d / 1.95
     wolf = dict(at=(.75 + math.sin(HEAD) * d, 2.5 - math.cos(HEAD) * d, 0), turn=HEAD, size=1., gait='walk', walk=step, cycle=1.95, breath=0.,
                 head_at=(0, .05, -.10 + .03 * np.cos(4 * np.pi * step)), yaw=-.25 + .10 * ease(t, 0, 2), pitch=-.05, roll=0., jaw=.17, lid=.2, gaze_x=0., gaze_z=-.1,
-                ear_l=(0, .15), ear_r=(0, .15), wind=t * 1.2)
+                ear_l=(0, -.10), ear_r=(0, .05), wind=t * 1.2)
     sway = math.sin(4 * math.pi * step - .8)
     prey = dict(at=(.02, -.80, -.45), turn=1.25, size=.44, lean=.10 * sway, yaw=.3, pitch=-.45, roll=.25 + .08 * sway, jaw=.02, look_x=0, look_z=-.3, open=.05, frown=0,
                 ears=[(1.15, .35), (1.05, .30)], wind=None)
@@ -39,7 +39,7 @@ def stage(quality):
     import bpy
     from environments import ground
     from rigs import hare_rig, kit, wolf_rig
-    wolf = wolf_rig.make(quality * .8, full=True)
+    wolf = wolf_rig.make(quality * .8, full=True, profile=True)
     prey = hare_rig.make('prey', 'young', quality * .26, 21, 1.9)
     bpy.data.objects['prey'].parent = bpy.data.objects['ctl_head']
     hares = [hare_rig.make(f'hare{i}', h['look'], quality * .26, 21 if h['look'] == 'young' else 33, 1.9) for i, h in enumerate(ROW)]
@@ -50,7 +50,7 @@ def stage(quality):
     kit.lamp('teal_fill', 'AREA', 560, (.45, .72, .80), (-4.0, -7.5, 3.0), (0, 0, -.8), 5)
     kit.lamp('face_key', 'AREA', 170, (.95, .82, .70), (3.6, -7.5, 1.6), (-.4, -2, -1.4), 2.0)
     kit.world((.03, .09, .11), .40)
-    kit.depth_fog(-.6, 8.6, FOG, .93)
+    kit.depth_fog(-.2, 11.5, FOG, .93)
     cam = kit.camera(50, 5.6)
 
     def apply(p):

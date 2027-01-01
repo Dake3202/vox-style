@@ -33,7 +33,7 @@ def pose(t):
 def stage(quality):
     from environments import cliff, log
     from rigs import hare_rig, kit, wolf_rig
-    wolf = wolf_rig.make(quality, full=True)
+    wolf = wolf_rig.make(quality, full=True, profile=True)
     hare = hare_rig.make('hero', 'young', quality * .9, 21, 1.1)
     cliff.make((EDGE + 6.0, 1.0), (6.0, 3.6), GROUND, 14, seed=8, grass=26000, blade=.24)
     for i, (x, y) in enumerate(((3.6, 3.5), (5.8, 2.6), (7.6, 3.9))):

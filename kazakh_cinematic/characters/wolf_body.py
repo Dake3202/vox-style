@@ -26,7 +26,7 @@ def blunt(p):
 
 
 def profile(T):
-    """Reshape a built torso for a pure silhouette: level withers, a smooth nape and a short throat ruff."""
+    """Reshape a built torso so its outline reads as a wolf from the side: level withers, a smooth nape and a short throat ruff."""
     def low(p):
         q = np.array(p, float); z = q[..., 2]
         q[..., 2] = np.where(z > .28, .28 + (z - .28) * (1 - .55 * smooth(q[..., 1], .5, 1.1) * (1 - smooth(q[..., 1], 2.0, 2.8))), z)

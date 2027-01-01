@@ -1,7 +1,8 @@
 """Join finished shots into one MP4.   python scripts/join.py OUT shot01 shot02 ... endcard
 
-Every shot is brought to the same loudness and its sound is cut or padded to the exact
-picture length, so lip sync cannot drift over the film.
+Sound comes from the uncompressed mixes in audio/, so it is only encoded once. Every shot is
+brought to the same loudness and its sound is cut or padded to the exact picture length, so
+lip sync cannot drift over the film.
 """
 import json
 import pathlib
@@ -9,7 +10,7 @@ import re
 import subprocess
 import sys
 
-F = pathlib.Path(__file__).resolve().parents[1] / 'final'
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 TARGET, MAX_GAIN = -16.0, 4.0
 
 
@@ -28,16 +29,18 @@ def gain(p):
 
 
 def main(out, names):
-    paths = [str(F / f'{s}_test.mp4') for s in names]
+    paths = [str(ROOT / f'final/{s}_test.mp4') for s in names]
+    mixes = [str(ROOT / f'audio/{s}_mix.wav') for s in names]
+    n = len(names)
     chains, pads = [], ''
     for i, p in enumerate(paths):
-        sec, g = frames(p) / 24, gain(p)
+        sec, g = frames(p) / 24, gain(mixes[i])
         print(f'{names[i]:8} {sec:6.3f} s  {g:+.1f} dB')
         chains.append(f'[{i}:v]fps=24,setsar=1,setpts=PTS-STARTPTS[v{i}]')
-        chains.append(f'[{i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={g:.2f}dB,alimiter=limit=0.84:level=0,apad,atrim=0:{sec:.6f},asetpts=PTS-STARTPTS[a{i}]')
+        chains.append(f'[{n + i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={g:.2f}dB,alimiter=limit=0.84:level=0,apad,atrim=0:{sec:.6f},asetpts=PTS-STARTPTS[a{i}]')
         pads += f'[v{i}][a{i}]'
-    graph = ';'.join(chains) + f';{pads}concat=n={len(paths)}:v=1:a=1[v][a]'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', *sum((['-i', p] for p in paths), []), '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
+    graph = ';'.join(chains) + f';{pads}concat=n={n}:v=1:a=1[v][a]'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *sum((['-i', p] for p in paths + mixes), []), '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
                     '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out], check=True)
 
 

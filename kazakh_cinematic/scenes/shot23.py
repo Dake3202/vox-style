@@ -17,8 +17,8 @@ def pose(t):
     wx = 1.40 - .80 * (2.9 - min(t, 2.9))                    # the shadow gains on him
     hare = dict(at=(x, -.9, GROUND + 1.08 * .66), turn=math.pi / 2 - .05, size=.66, lean=0, gait='hop', walk=g, cycle=1.1, yaw=0, pitch=-.08 - .30 * stop, roll=0, jaw=0, look_x=0, look_z=-.1,
                 open=.7 - blink(t, 1.2) * .6 - .3 * stop, frown=.40, ears=[(.30 + .4 * stop, .14), (.34 + .4 * stop, .15)], wind=None)
-    wolf = dict(at=(wx, -4.0, .55), turn=math.pi / 2, size=1., gait='walk', walk=(wx - 1.40) / 1.95 + 3.63, cycle=1.95, settle=stop, breath=0, head_at=(0, .02 - .06 * stop, -.18 - .50 * stop), yaw=0, pitch=-.06 - .22 * stop, roll=0, jaw=-.04 + .26 * stop, lid=.2, gaze_x=0, gaze_z=0,
-                ear_l=(0, .10 + .3 * stop), ear_r=(0, .05 + .3 * stop), wind=t)
+    wolf = dict(at=(wx, -4.0, .55), turn=math.pi / 2, size=1., gait='walk', walk=(wx - 1.40) / 1.95 + 3.63, cycle=1.95, settle=stop, breath=0, head_at=(0, .02 - .10 * stop, -.16 - .26 * stop), yaw=0, pitch=-.06 - .22 * stop, roll=0, jaw=-.04 + .26 * stop, lid=.2, gaze_x=0, gaze_z=0,
+                ear_l=(0, .10), ear_r=(0, .05 + .1 * stop), wind=t)
     return dict(hare=hare, wolf=wolf, cam=ease(t, -.2, 4.2))
 
 

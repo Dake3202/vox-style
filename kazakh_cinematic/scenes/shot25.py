@@ -16,12 +16,12 @@ LAND = .62
 def pose(t):
     m = MOUTH[min(int(round(t * FPS)), len(MOUTH) - 1)]
     q = min(t / LAND, 1); land = math.exp(-max(t - LAND, 0) * 9) * (t >= LAND)
-    up = ease(t, LAND, 1.0); s = .62
+    up = ease(t, LAND + .08, 1.12); s = .62
     leap = dict(at=(-1.9 + 1.95 * q, -.75, GROUND + 1.08 * s + .40 * q * (1 - q)), turn=1.5 - .75 * ease(q, .5, 1.), size=s, lean=0, gait='run', walk=.14 + .81 * q, cycle=2.4 / s * .62, yaw=0, pitch=.05, roll=0, jaw=.05, look_x=0, look_z=0,
                 open=.95, frown=.30, ears=[(.95 - .3 * q, .16), (1.0 - .3 * q, .18)], wind=None)        # one real bound, then he rears up in front of her
-    rear = ease(t, LAND, LAND + .30)
-    kid = dict(at=(.05, -.75, GROUND + 1.42 * s - .26 * (1 - rear)), turn=.70 * (1 - ease(t, LAND, LAND + .25)) + .05, size=s, lean=.30 * (1 - rear) - .04 * up, yaw=.03 * math.sin(3 * t), pitch=.04 + .07 * m + .06 * up, roll=.02 * math.sin(7 * t) * up, jaw=.02 + .36 * m,
-               look_x=0, look_z=.18, open=.92 - blink(t, 2.9) * .9, frown=.34 * up, ears=[(.55 - .35 * up + .3 * land, .20), (.60 - .35 * up + .3 * land, .22)],
+    rear = ease(t, LAND - .02, LAND + .42); stoop = .72 * (1 - rear)                # he lands low, trunk level, and straightens from there
+    kid = dict(at=(.05, -.75, GROUND + 1.42 * s * math.cos(stoop) - .02 * (1 - rear)), turn=.70 * (1 - ease(t, LAND, LAND + .45)) + .05, size=s, lean=stoop - .04 * up, yaw=.03 * math.sin(3 * t), pitch=.05 + .95 * stoop + .07 * m + .05 * up, roll=.02 * math.sin(7 * t) * up, jaw=.05 - .03 * up + .36 * m,
+               look_x=0, look_z=.18, open=.92 - blink(t, 2.9) * .9, frown=.30 + .04 * up, ears=[(.65 - .45 * up, .16 + .04 * up), (.70 - .45 * up, .18 + .04 * up)],
                arms=((.35 + 1.20 * up + .05 * math.sin(6 * t), .10), (.35 + 1.20 * up - .05 * math.sin(6 * t + 1), .10)), wind=t * 1.4)
     old = dict(at=(.42, .55, .0 + .004 * math.sin(2.5 * t)), turn=-.22, size=.98, lean=.14, yaw=-.12 + .16 * ease(t, .6, 1.2), pitch=-.26 - .14 * ease(t, .7, 1.5), roll=-.05, jaw=0, look_x=-.05, look_z=-.25 * ease(t, .6, 1.2),
                open=.50 + .30 * ease(t, .55, .9) - blink(t, 2.2) * .7, frown=-.30, ears=[(.85, .32), (.95, .36)], wind=t)

@@ -13,9 +13,9 @@ FOG = (.013, .054, .064)
 def pose(t):
     f = t + .12
     kick = math.sin(2 * math.pi * 1.7 * t)
-    legs = dict(front=((-1.55 + .35 * kick, .55), (-1.30 - .35 * kick, .75)), hind=((-.75 - .3 * kick, .70), (-.45 + .3 * kick, .85)))
-    wolf = dict(at=(.75 + .25 * t, 4.6 + .5 * t, -2.6 - 1.6 * f - 3.3 * f * f), turn=-.12 + .22 * t, tilt=-.72 - .22 * t, size=1., walk=0, still=1., breath=0, hold=1., legs=legs,
-                head_at=(0, 0, 0), yaw=.10 * math.sin(3 * t), pitch=.10, roll=.10 * math.sin(2.2 * t), jaw=.42 - .12 * t, lid=.04, gaze_x=0, gaze_z=.12, ear_l=(0, .5), ear_r=(0, .5), wind=t * 4)
+    legs = dict(front=((-1.45 + .40 * kick, .70), (-.55 - .40 * kick, .45)), hind=((.55 - .3 * kick, .30), (-.50 + .3 * kick, .85)))
+    wolf = dict(at=(.75 + .25 * t, 4.6 + .5 * t, -2.6 - 1.6 * f - 3.3 * f * f), turn=-.35 + .30 * t, tilt=-.55 - .30 * t, bank=.55 + 1.15 * t, size=1., walk=0, still=1., breath=0, hold=1., legs=legs,
+                head_at=(0, 0, 0), yaw=.10 * math.sin(3 * t), pitch=.10, roll=.10 * math.sin(2.2 * t), jaw=.42 - .12 * t, lid=.34, gaze_x=0, gaze_z=.12, ear_l=(0, .5), ear_r=(0, .5), wind=t * 4)
     hare = dict(at=(-.62, 0, .004 * math.sin(4 * t)), turn=math.pi - .24, size=.95, lean=.16, yaw=.02, pitch=-.38 - .05 * ease(t, 0, 1.6), roll=0, jaw=0, look_x=0, look_z=-.2, open=.8, frown=.0,
                 ears=[(.35 + .25 * ease(t, 0, .8), .16), (.30 + .30 * ease(t, .1, 1.), .18)], wind=t * 1.6)
     return dict(wolf=wolf, hare=hare, cam=ease(t, -.2, 2.2), t=t)
@@ -27,7 +27,7 @@ def stage(quality):
     wolf = wolf_rig.make(quality * .8, full=True)
     hare = hare_rig.make('hero', 'young', quality, 21)
     cliff.make((0, -3.15), (7.0, 3.6), GROUND, 9, seed=8, grass=70000, blade=.24)
-    cliff.make((.5, 14.5), (20.0, 3.8), GROUND - .4, 24, seed=5, grass=11000)
+    cliff.make((.5, 14.5), (20.0, 3.8), GROUND + 2.2, 27, seed=5, grass=11000)
     kit.lamp('teal_world', 'SUN', .5, (.45, .72, .80), (-3, -6, 8), (0, 4, -4))
     kit.lamp('moon_rim', 'AREA', 900, (1, .58, .26), (2.6, 3.2, 3.0), (-.4, 0, -.2), 1.0)
     kit.lamp('moon_left', 'AREA', 420, (1, .66, .36), (-3.0, 2.0, 2.8), (-.6, 0, 0), 1.0)

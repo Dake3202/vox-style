@@ -64,10 +64,11 @@ class Spine:
 
 
 class Leg:
-    def __init__(self, L, toe, sole):
-        """toe: contact point beyond the ankle's foot vector; sole: height of that point above the ground at rest."""
+    def __init__(self, L, toe, sole, top=9.):
+        """toe: contact point beyond the ankle's foot vector; sole: height of that point above the ground at rest;
+        top: highest the knee may rise above the hip, so that it never comes out through the flank."""
         self.at, self.U, self.L = np.array(L['at'], float), np.array(L['upper'][1:], float), np.array(L['lower'][1:], float)
-        self.F = np.array(L['foot'][1:], float) + toe; self.sole = sole
+        self.F = np.array(L['foot'][1:], float) + toe; self.sole, self.top = sole, top
         self.u, self.l = np.linalg.norm(self.U), np.linalg.norm(self.L)
         self.bend = np.sign(self.U[0] * self.L[1] - self.U[1] * self.L[0])
         self.rest = self.at[1:] + self.U + self.L + self.F
@@ -83,6 +84,8 @@ class Leg:
         a = np.arctan2(D[1], D[0]); k = np.arccos(np.clip((self.u ** 2 + d * d - self.l ** 2) / (2 * self.u * d), -1, 1))
         au = a - self.bend * k
         knee = hip + self.u * np.array([np.cos(au), np.sin(au)]); A = hip + d * np.array([np.cos(a), np.sin(a)])
+        if knee[1] > hip[1] + self.top:
+            knee = hip + [-np.sqrt(self.u ** 2 - self.top ** 2), self.top]; au = np.arctan2(*(knee - hip)[::-1])
         w = lambda x: (x + np.pi) % (2 * np.pi) - np.pi
         t1 = w(au - np.arctan2(self.U[1], self.U[0])); t2 = w(np.arctan2(*(A - knee)[::-1]) - np.arctan2(self.L[1], self.L[0]))
         return t1, w(t2 - t1), w(phi - t2)

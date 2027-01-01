@@ -67,6 +67,7 @@ _at = LID.node_tree.nodes.new('ShaderNodeAttribute'); _at.attribute_name = 'col'
 LID.node_tree.links.new(_at.outputs['Color'], LID.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
 HNOSE = material('hare nose', (.16, .055, .045), .5)
 GUM = material('gum', (.055, .012, .014), .3, coat=.4)
+MOUTH_IN = material('mouth', (.022, .006, .007), .55, coat=.15)
 TOOTH = material('tooth', (.50, .42, .29), .32, coat=.25)
 TONGUE = material('tongue', (.20, .04, .045), .3, coat=.5)
 AMBER = material('iris', (1, .52, .045), .25, emit=.62)

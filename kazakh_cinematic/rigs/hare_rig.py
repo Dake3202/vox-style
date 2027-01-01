@@ -5,7 +5,7 @@ from mathutils import Euler, Matrix, Vector
 from characters import hare_body, hare_hero as H
 from . import gait
 from .kit import *  # noqa: F403
-from .kit import K, LID, HNOSE, PUPIL, TONGUE, TOOTH, GUM, GLINT, RSKIN, TEAR
+from .kit import K, LID, HNOSE, PUPIL, TONGUE, TOOTH, GUM, GLINT, MOUTH_IN, RSKIN, TEAR
 
 PIV = Vector((0, .07, -.10))
 
@@ -15,7 +15,7 @@ class Lid:
 
     RINGS, SECTORS = 22, 120
 
-    def __init__(self, r, side, color, parent):
+    def __init__(self, r, side, color, parent, hairs=0, thick=1.):
         f = np.array([side * .50, -1., .02]); f /= np.linalg.norm(f)
         e1 = np.cross(f, [0, 0, 1.]); e1 /= np.linalg.norm(e1); e2 = np.cross(e1, f)
         n, m = self.RINGS, self.SECTORS                    # a ring grid around the gaze: its first ring is the lid edge
@@ -25,6 +25,12 @@ class Lid:
         faces = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]
         self.o = mesh('lid', (self.s * r), np.array(faces), LID, parent)
         self.o.data.attributes.new('col', 'FLOAT_COLOR', 'POINT')
+        self.hair = None
+        if hairs:                                          # short fur lying away from the slit; it rides on the lid
+            g = np.random.default_rng(3); k = self.color[None] * g.uniform(.75, 1.25, (hairs, 1))
+            self.hq, self.hth = g.uniform(.05, .80, hairs) ** .8, g.uniform(0, 2 * np.pi, hairs)
+            self.hl, self.hs = g.uniform(.6, 1.1, hairs), np.cos(self.hth)[:, None] * e1 + np.sin(self.hth)[:, None] * e2
+            self.hair = strands('lid_fur', dict(P=np.zeros((hairs, K, 3), 'f') + np.linspace(0, .01, K)[None, :, None].astype('f'), base=k * 1.1, tip=k * 2.1), parent, .0012 * thick)
 
     def set(self, wide, high, tilt):
         th = self.th + self.side * tilt
@@ -37,6 +43,13 @@ class Lid:
         c = np.concatenate([np.array([.006, .004, .003]) * (1 - k) + self.color * k, np.ones((len(w), 1))], 1)
         self.o.data.attributes['col'].data.foreach_set('color', c.astype('f').ravel())
         self.o.data.update()
+        if self.hair:
+            t = self.hth + self.side * tilt
+            m = 1 / np.sqrt((np.cos(t) / wide) ** 2 + (np.sin(t) / max(high, .006)) ** 2)
+            s = np.linspace(0, 1, K)[None]
+            a = (m + (2.5 - m) * self.hq)[:, None] + .20 * self.hl[:, None] * s
+            out = self.r * (1 + .055 * self.hl[:, None] * s * (1 - .35 * s))
+            move_strands(self.hair, ((np.cos(a)[..., None] * self.f + np.sin(a)[..., None] * self.hs[:, None]) * out[..., None]))
 
 
 def on_face(p):
@@ -51,6 +64,18 @@ def on_face(p):
 
 
 _built = {}
+
+
+def gape(jaw, most=.25):
+    """Hares barely part their lips: wide mouths ease towards `most` radians."""
+    return jaw if jaw < 0 else most * math.tanh(jaw / most)
+
+
+def line(o, inside, mat):
+    """Give the faces whose vertices all lie in the mouth cavity their own wet, dark material."""
+    o.data.materials.append(mat); v = np.array([x.co for x in o.data.vertices]); k = inside(v)
+    f = np.array([list(p.vertices) for p in o.data.polygons])
+    o.data.polygons.foreach_set('material_index', k[f].all(1).astype('i')); o.data.update()
 
 
 def bend(parts, spine):
@@ -69,7 +94,7 @@ def runner(root, look, quality, thick):
     R = hare_body.build(look, quality)
     torso = add('torso', None, root); T = R['torso']
     skin = [(mesh('torso', T['v'], T['f'], RSKIN, torso), T['v'], False), (strands('torso_fur', T, torso, .0022 * thick), T['P'], True)]
-    move = gait.Mover(gait.Leg(hare_body.FRONT, (-.05, 0), .05), gait.Leg(hare_body.HIND, (-.15, 0), .04), gait.Spine(.45, .98, -.15, 1.6), hare_body.GROUND, (.73, -.2), .25)
+    move = gait.Mover(gait.Leg(hare_body.FRONT, (-.05, 0), .05), gait.Leg(hare_body.HIND, (-.15, 0), .04, .10), gait.Spine(.45, .98, -.15, 1.6), hare_body.GROUND, (.73, -.2), .25)
     legs = {}
     for kind, L in (('front', hare_body.FRONT), ('hind', hare_body.HIND)):
         for side, s in enumerate((-1, 1)):
@@ -139,9 +164,9 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
         wave = raised(root, look, quality, thick)
     h = lambda o: under(o, PIV)
     j = lambda o: under(o, H.HINGE)
-    h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); head_fur = h(strands('head_fur', B['head'], head, .0017 * thick))
+    skull = h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); line(skull, H.cavity, MOUTH_IN); head_fur = h(strands('head_fur', B['head'], head, .0017 * thick))
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
-    j(mesh('jaw', B['jaw']['v'], B['jaw']['f'], RSKIN, jaw)); j(strands('jaw_fur', B['jaw'], jaw, .0016 * thick))
+    chin = j(mesh('jaw', B['jaw']['v'], B['jaw']['f'], RSKIN, jaw)); line(chin, H.cavity, MOUTH_IN); j(strands('jaw_fur', B['jaw'], jaw, .0016 * thick))
     h(mesh('nose', B['nose']['v'], B['nose']['f'], HNOSE, head))
     h(ball('palate', (0, -.255, H.LIPS + .004), .05, GUM, head, (.95, 1.9, .16)))
     j(ball('gum', (0, -.245, H.LIPS - .006), .05, GUM, jaw, (.72, 1.7, .16)))
@@ -161,7 +186,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
         gaze = add('gaze', None, g)
         eyeball('eye', (0, 0, 0), H.EYE_R, (s * .42, -1, 0), .92, .46, *L['iris'], gaze)
         d = np.array([s * .42 + .22, -1., .36]); glints.append(ball('glint', d / np.linalg.norm(d) * H.EYE_R, .0052, GLINT, g, seg=16))
-        lids.append(Lid(H.EYE_R * 1.065, s, L['lid'], g)); eyes.append(gaze)
+        lids.append(Lid(H.EYE_R * 1.065, s, L['lid'], g, int(4200 * min(quality, 1.2)), thick)); eyes.append(gaze)
         e = add('ear', None, head); e.matrix_parent_inverse = Matrix.Translation(-PIV)
         mesh('ear', B['ear']['v'], B['ear']['f'], RSKIN, e); strands('ear_fur', B['ear'], e, .0024 * thick)
         ears.append((e, s))
@@ -190,7 +215,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
         root.location, root.rotation_euler, root.scale = p['at'], (p.get('lean', 0), 0, p['turn']), (p['size'],) * 3
         head.location, head.scale = PIV, (1.24,) * 3
         head.rotation_euler = (-p['pitch'], p['roll'], p['yaw'])
-        jaw.location, jaw.rotation_euler = Vector(H.HINGE), (p['jaw'], 0, 0)
+        jaw.location, jaw.rotation_euler = Vector(H.HINGE), (gape(p['jaw']), 0, 0)
         for g in eyes:
             g.rotation_euler = (-p['look_z'], 0, p['look_x'])
         for g in glints:
@@ -208,7 +233,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
         if run > 0:
             c = dry.copy()
             for i, along, w in wet:
-                c[i, :, :3] *= (1 - .80 * w * np.clip(run - along, 0, 1))[:, None, None]
+                c[i, :, :3] *= (1 - .50 * w * np.clip(run - along, 0, 1))[:, None, None]
             head_fur.data.attributes['col'].data.foreach_set('color', c.ravel())
         f_ = max(min(p['frown'], .55), -.45)         # frown > 0 lowers the inner ends, < 0 lifts them in sorrow
         for o, s, P in brows:

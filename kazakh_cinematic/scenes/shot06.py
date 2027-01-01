@@ -18,10 +18,10 @@ def pose(t):
     d = 1.25 * t
     step = d / 1.95
     wolf = dict(at=(.75 + math.sin(HEAD) * d, 2.5 - math.cos(HEAD) * d, 0), turn=HEAD, size=1., gait='walk', walk=step, cycle=1.95, breath=0.,
-                head_at=(0, .05, -.10 + .03 * np.cos(4 * np.pi * step)), yaw=-.25 + .10 * ease(t, 0, 2), pitch=-.05, roll=0., jaw=.10, lid=.2, gaze_x=0., gaze_z=-.1,
+                head_at=(0, .05, -.10 + .03 * np.cos(4 * np.pi * step)), yaw=-.25 + .10 * ease(t, 0, 2), pitch=-.05, roll=0., jaw=.17, lid=.2, gaze_x=0., gaze_z=-.1,
                 ear_l=(0, .15), ear_r=(0, .15), wind=t * 1.2)
     sway = math.sin(4 * math.pi * step - .8)
-    prey = dict(at=(.02, -.92, -.62), turn=1.25, size=.44, lean=.10 * sway, yaw=.3, pitch=-.45, roll=.25 + .08 * sway, jaw=.02, look_x=0, look_z=-.3, open=.05, frown=0,
+    prey = dict(at=(.02, -.80, -.45), turn=1.25, size=.44, lean=.10 * sway, yaw=.3, pitch=-.45, roll=.25 + .08 * sway, jaw=.02, look_x=0, look_z=-.3, open=.05, frown=0,
                 ears=[(1.15, .35), (1.05, .30)], wind=None)
     row = []
     for i, h in enumerate(ROW):

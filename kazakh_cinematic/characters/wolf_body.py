@@ -14,6 +14,8 @@ def blunt(p):
     """Warp head points for a full wolf: a shorter, deeper muzzle than the foreshortened bust needs."""
     q = np.array(p, float)
     y, z = q[..., 1].copy(), q[..., 2].copy()
+    over = np.maximum(z - np.interp(-y, [.30, .42, .58, .75], [.50, .215, .140, .115]), 0)      # in profile the brows must run into the bridge of the nose
+    z = z - .78 * over
     k = smooth(-y, .35, .75)
     q[..., 1] = np.where(y < -.46, -.46 + (y + .46) * .70, y)
     q[..., 0] *= 1 + .10 * k

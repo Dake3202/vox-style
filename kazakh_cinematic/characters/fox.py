@@ -25,7 +25,7 @@ def skull_fn(p):
     """Whole head with a closed mouth: a slender muzzle between broad cheeks."""
     q = np.array(p, 'f'); q[..., 0] = np.abs(q[..., 0])
     d = sdf.ellipsoid(q, (0, .05, .095), (.315, .40, .270))
-    d = sdf.union(d, sdf.ellipsoid(q, (.180, -.02, -.070), (.145, .28, .165)), .14)
+    d = sdf.union(d, sdf.ellipsoid(q, (.165, .00, -.060), (.125, .28, .140)), .15)
     d = sdf.union(d, sdf.capsule(q, (0, -.28, -.015), (0, -1.05, -.168), .190, .064), .15)
     d = sdf.union(d, sdf.ellipsoid(q, (.036, -1.03, -.196), (.050, .11, .044)), .04)            # whisker pads
     d = sdf.union(d, sdf.capsule(q, (0, -.20, -.140), (0, -.975, -.240), .110, .036), .09)      # chin
@@ -40,6 +40,11 @@ def head_fn(p):
 def jaw_fn(p):
     inset = .001 + .055 * smooth(p[..., 1], CORNER - .02, CORNER + .10)       # the rear end hides inside the cheeks
     return sdf.carve(skull_fn(p) + inset, lips(p[..., 1]) - .003 - p[..., 2], .005)
+
+
+def cavity(p):
+    """True on the cut faces between head and jaw, a little inside the lips."""
+    return (skull_fn(p) < -.016) & (np.abs(p[..., 2] - lips(p[..., 1])) < .05) & (p[..., 1] < CORNER + .03)
 
 
 def teeth():
@@ -106,9 +111,9 @@ def build(quality=1., seed=7):
 
     def length(p):
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
-        L = .020 + .060 * smooth(y, -.80, -.2) + .200 * smooth(y, -.36, -.02) * smooth(x, .17, .30) * smooth(-z, -.10, .06)
+        L = .020 + .060 * smooth(y, -.80, -.2) + .125 * smooth(y, -.36, -.02) * smooth(x, .17, .30) * smooth(-z, -.10, .06)
         L = L * (.10 + .90 * smooth(eye_dist(p), .072, .125)) * smooth(np.linalg.norm(p - NOSE_AT, axis=1), .055, .11)
-        return L * lip(p) + .0015
+        return L * lip(p) * (skull_fn(p) > -.010) + .0015
 
     P, r = groom(v, f, int(150000 * quality), flow, length, lambda p: .15 + .16 * smooth(p[:, 1], -.35, .1), rng, clump=45, density=lambda c: (eye_dist(c) > .060) * (1 + 1.3 * (c[:, 1] < -.2)))
     x, y, z = np.abs(r[:, 0]), r[:, 1], r[:, 2]

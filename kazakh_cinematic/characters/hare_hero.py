@@ -46,7 +46,13 @@ def head_fn(p):
 
 def jaw_fn(p):
     inset = .001 + .030 * smooth(p[..., 1], CORNER - .01, CORNER + .06)     # the rear end hides inside the cheeks
-    return sdf.carve(skull_fn(p) + inset, LIPS - .002 - p[..., 2], .004)
+    inset = inset + .012 * smooth(-p[..., 1], .24, .34)                     # a small chin, set back under the upper lip
+    return sdf.carve(skull_fn(p) + inset, LIPS - .002 - p[..., 2], .016)
+
+
+def cavity(p):
+    """True on the cut faces between head and jaw, a little inside the lips."""
+    return (skull_fn(p) < -.010) & (p[..., 2] > LIPS - .022) & (np.abs(p[..., 2] - LIPS) < .09) & (p[..., 1] < CORNER + .02)
 
 
 def nose_fn(p):
@@ -103,7 +109,7 @@ def build(look, quality=1., seed=21, back=False, forelegs=True):
     P, r = groom(v, f, int(80000 * quality),
                  lambda p: np.stack([p[:, 0] * 1.6, 1 + 0 * p[:, 0], .25 - 1.2 * smooth(p[:, 1], -.15, .1) * smooth(-p[:, 2], -.05, .1)], 1),
                  lambda p: (.012 + .028 * smooth(p[:, 1], -.28, -.05) + .040 * smooth(np.abs(p[:, 0]), .10, .15) * smooth(-p[:, 2], -.02, .06))
-                 * (.10 + .90 * smooth(eye_dist(p), .064, .100)) * smooth(np.linalg.norm(p - [0, -.368, -.036], axis=1), .020, .045) * lip(p) + .001,
+                 * (.10 + .90 * smooth(eye_dist(p), .064, .100)) * smooth(np.linalg.norm(p - [0, -.368, -.036], axis=1), .020, .045) * lip(p) * (skull_fn(p) > -.006) + .001,
                  lambda p: np.full(len(p), .18), rng, clump=40, density=lambda c: (eye_dist(c) > .052) * (1 + 1. * (c[:, 1] < -.1)))
     ed = eye_dist(r); x = np.abs(r[:, 0])
     w = np.exp(-((ed - .076) / .012) ** 2) * .75 * smooth(EYE[2] + .03 - r[:, 2], 0, .03)        # light under the eye

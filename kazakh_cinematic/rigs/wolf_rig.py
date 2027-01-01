@@ -5,7 +5,7 @@ from characters import fox, wolf, wolf_body
 from characters.wolf import smooth
 from . import gait
 from .kit import *  # noqa: F403
-from .hare_rig import Lid, stride
+from .hare_rig import Lid, gape, line, stride
 
 
 def full_body(root, quality, look='wolf'):
@@ -16,7 +16,7 @@ def full_body(root, quality, look='wolf'):
     if look == 'fox':
         neck = add('ctl_neck2', None, root); neck.location = fox.NECK
         mesh('neck2', B['neck']['v'], B['neck']['f'], SKIN, neck); strands('neck2_fur', B['neck'], neck, .0040)
-    move = gait.Mover(gait.Leg(wolf_body.FRONT, (-.20, -.03), .12), gait.Leg(wolf_body.HIND, (-.20, -.03), .12), gait.Spine(1.9, 3.0, -.10, 5.1), wolf_body.GROUND, (2.3, -.2), .22)
+    move = gait.Mover(gait.Leg(wolf_body.FRONT, (-.20, -.03), .12), gait.Leg(wolf_body.HIND, (-.20, -.03), .12, -.30), gait.Spine(1.9, 3.0, -.10, 5.1), wolf_body.GROUND, (2.3, -.2), .22)
     legs = {}
     for kind, L in (('front', wolf_body.FRONT), ('hind', wolf_body.HIND)):
         for side, s in enumerate((-1, 1)):
@@ -78,10 +78,12 @@ def make(quality=1., full=False, look='wolf'):
 
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
     skin = material('foxskin', (.15, .045, .014), .9, spec=.08) if vixen else SKIN
-    H(mesh('head', W['head']['v'], W['head']['f'], skin, head)); H(strands('head_fur', W['head'], head, .0029))
+    skull = H(mesh('head', W['head']['v'], W['head']['f'], skin, head)); H(strands('head_fur', W['head'], head, .0029))
     for sv, sf in scars:
         H(mesh('scar', shape(sv) if full else sv, sf, SCAR, head))
-    J(mesh('jaw', W['jaw']['v'], W['jaw']['f'], skin, jaw)); J(strands('jaw_fur', W['jaw'], jaw, .0034))
+    chin = J(mesh('jaw', W['jaw']['v'], W['jaw']['f'], skin, jaw)); J(strands('jaw_fur', W['jaw'], jaw, .0034))
+    if vixen:
+        line(skull, fox.cavity, MOUTH_IN); line(chin, fox.cavity, MOUTH_IN)
     if full:
         body = full_body(root, quality, look)
     else:
@@ -115,7 +117,7 @@ def make(quality=1., full=False, look='wolf'):
             gz = add('gaze', None, g); eyes.append(gz)
             eyeball('eye', (0, 0, 0), fox.EYE_R, (s * .38, -1, 0), 1.0, .24, (.24, .50, .12), (.06, .20, .04), gz)
             d = np.array([s * .38 + .22, -1., .30]); ball('glint', d / np.linalg.norm(d) * fox.EYE_R, .0062, GLINT, g, seg=16)
-            lids.append(Lid(fox.EYE_R * 1.06, s, (.17, .040, .010), g)); continue
+            lids.append(Lid(fox.EYE_R * 1.06, s, (.17, .040, .010), g, int(3000 * min(quality, 1.)))); continue
         eyeball('eye', (0, 0, 0), wolf.EYE_R, (0, -1, 0), .86, .27, (1.0, .60, .10), (.80, .34, .035), g)
         eyes.append(g)
         for up in (1, -1):
@@ -144,13 +146,13 @@ def make(quality=1., full=False, look='wolf'):
 
     def apply(p):
         if full:
-            root.location, root.rotation_euler, root.scale = p['at'], (p.get('tilt', 0.), 0, p['turn']), (p['size'],) * 3
+            root.location, root.rotation_euler, root.scale = p['at'], (p.get('tilt', 0.), p.get('bank', 0.), p['turn']), (p['size'],) * 3
         else:
             root.location = (0, p['y'], p['z'])
         head.location = PIV + Vector(p.get('head_at', (0, 0, 0)))
         head.rotation_euler = (-p['pitch'], p['roll'], p['yaw'])
         jaw.location = Vector(wolf.HINGE)
-        jaw.rotation_euler = (max(p['jaw'] + .075, 0) if vixen else p['jaw'], 0, 0)       # the fox's mouth is modelled shut
+        jaw.rotation_euler = (gape(max(p['jaw'] + .075, 0), .17) if vixen else p['jaw'], 0, 0)       # the fox's mouth is modelled shut
         neck.scale = (1 + .012 * p['breath'],) * 3
         for k, (e, s) in ears.items():
             tw, back = p[k]
@@ -159,8 +161,8 @@ def make(quality=1., full=False, look='wolf'):
             if vixen:
                 o = np.array(o) * [.66, 1.5, .70]                # set into the smaller skull
             e.matrix_basis = Matrix.Translation(o) @ Matrix(M).to_4x4() @ Matrix.Scale(1.08 if full and not vixen else .86, 4)
-        for g in eyes:
-            g.rotation_euler = (-p['gaze_z'] * .6, 0, p['gaze_x'])
+        for g, s in zip(eyes, (-1, 1)):                          # 'cross' turns both pupils in towards what is in front of the muzzle
+            g.rotation_euler = (-p['gaze_z'] * .6, 0, p['gaze_x'] - s * p.get('cross', 0.))
         if vixen:
             for l in lids:
                 l.set(.98, .56 * (1 - p['lid']), .34)

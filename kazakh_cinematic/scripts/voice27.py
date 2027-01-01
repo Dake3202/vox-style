@@ -14,7 +14,7 @@ master(wind * .10 + drone * .26 + sw * .22 + fx, fx * .08, 'shot27', -16, .03, .
 
 N = int(SR * 3.6); t = np.arange(N) / SR
 q = np.arange(int(2.6 * SR)) / SR; fx = np.zeros(N)
-put(fx, hit(), 0, 1.); put(fx, np.sin(2 * np.pi * (30 * q + 7 * (1 - np.exp(-q * 9)))) * np.exp(-q * 1.6), 0, .8)
+put(fx, hit(), 0, .62); put(fx, np.sin(2 * np.pi * (30 * q + 7 * (1 - np.exp(-q * 9)))) * np.exp(-q * 1.6), 0, .6)
 c = band(rng.normal(0, 1, len(q)), 200, 3800) * np.exp(-q * 5); put(fx, c / np.abs(c).max(), 0, .30)
 crackle = np.zeros(N)
 for at in rng.uniform(.3, 3.4, 60):

@@ -18,8 +18,8 @@ def pose(t):
     m = MOUTH[min(int(round(t * FPS)), len(MOUTH) - 1)]
     stop = ease(t, .7, 1.25); d = 2.1 * (1 - min(t, 1.2) / 1.2) ** 1.35      # distance still to go along her heading
     br = math.sin(2 * math.pi * t / 2.4)
-    fox = dict(at=(.35 + .41 * d, .91 * d, 0), turn=-.42 + .06 * stop, size=1., gait='walk', walk=.63 - d / 1.9, cycle=1.9, settle=ease(t, .8, 1.25), breath=br, head_at=(0, .10, .34 + .10 * stop + .015 * br), yaw=.36 + .16 * math.sin(1.1 * t - .4), pitch=-.05 - .10 * ease(t, 1.9, 2.5) + .03 * m,
-               roll=.06 + .16 * ease(t, 2.0, 2.7), jaw=-.075 + .24 * m, lid=.42 + .14 * ease(t, 2.0, 2.6) + .5 * blink(t, 1.75), gaze_x=.05, gaze_z=-.10, ear_l=(.1 * blink(t, .9, .3), .02), ear_r=(-.12 * blink(t, 2.9, .3), .02), wind=t)
+    fox = dict(at=(.35 + .41 * d, .91 * d, 0), turn=-.42 + .06 * stop, size=1., gait='walk', walk=.63 - d / 1.9, cycle=1.9, settle=ease(t, .8, 1.25), breath=br, head_at=(0, .10, .34 + .10 * stop + .015 * br), yaw=.30 + .10 * math.sin(1.1 * t - .4), pitch=-.05 - .10 * ease(t, 1.9, 2.5) + .03 * m,
+               roll=.04 + .09 * ease(t, 2.0, 2.7), jaw=-.075 + .24 * m, lid=.42 + .14 * ease(t, 2.0, 2.6) + .5 * blink(t, 1.75), gaze_x=.05, gaze_z=-.10, cross=.24, ear_l=(.1 * blink(t, .9, .3), .02), ear_r=(-.12 * blink(t, 2.9, .3), .02), wind=t)
     pack = [dict(at=(x + .25 * math.copysign(1, -x) * ease(t, 0, 3), yy - .35 * ease(t, 0, 3.), GROUND * (1 - s)), turn=a, size=s, gait='walk', walk=.43 * ease(t, 0, 3) / s + i * .3, cycle=1., settle=ease(t, 2.4, 3.), breath=math.sin(3 * t + i), head_at=(0, -.05, -.50 + .04 * math.sin(2 * t + i)), yaw=.15 * math.sin(.9 * t + i * 2), pitch=.02, roll=0,
                  jaw=.03 + .03 * math.sin(3 * t + i), lid=.28, gaze_x=0, gaze_z=-.05, ear_l=(0, .25), ear_r=(0, .2), wind=t) for (x, yy, s, a, i) in PACK]
     return dict(fox=fox, pack=pack, cam=ease(t, -.2, 4.3))

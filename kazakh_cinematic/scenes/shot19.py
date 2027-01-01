@@ -34,7 +34,7 @@ def stage(quality):
     rng = np.random.default_rng(3)
     for i, (x, y, r) in enumerate(((-4.9, 3.0, .50), (-1.2, 5.4, .44), (1.6, 5.8, .46), (4.9, 3.6, .55), (-3.4, 6.2, .42), (3.6, 6.4, .42))):
         log.trunk((x, y, GROUND - .1), (x + rng.uniform(-.4, .4), y, 5.2), r, seed=90 + i, name=f'tree{i}')
-    kit.lamp('moon_rim', 'AREA', 3600, (.70, .86, .95), (3.0, 6.0, 4.6), (0, 0, -.6), 1.8)
+    kit.lamp('moon_rim', 'AREA', 1500, (.70, .86, .95), (3.0, 6.0, 4.0), (0, 0, -.6), 1.8)
     kit.lamp('moon_left', 'AREA', 1500, (1, .66, .36), (-4.6, 4.0, 3.6), (0, 0, -.6), 1.6)
     kit.lamp('teal_fill', 'AREA', 260, (.45, .72, .80), (-3.4, -6.5, 2.6), (0, 0, -.6), 4)
     kit.lamp('face_key', 'AREA', 210, (1, .84, .68), (3.0, -5.6, 1.8), (.1, 0, -.1), 1.8)

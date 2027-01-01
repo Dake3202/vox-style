@@ -117,6 +117,7 @@ def build(quality=1., seed=7):
     k = .80 * np.exp(-((d - .078) / .022) ** 2) * smooth(z - EYE[2], -.05, .02)                                 # dark liner over the eye
     tear = np.abs((z - EYE[2]) - .36 * (y - EYE[1]) + .02)
     k = np.maximum(k, .60 * (1 - smooth(tear, .010, .030)) * (y < EYE[1] - .04) * (y > EYE[1] - .26) * (w < .5))   # streak running to the muzzle
+    k = np.maximum(k, .72 * smooth(z, .27, .345) * smooth(y, -.12, .02))                                       # the crown between the ears catches the full rim light
     base, tip = paint(w, k)
     out['head'] = dict(v=v, f=f, P=P, base=base, tip=tip)
     v, f = sdf.mesh(jaw_fn, (-.36, -1.08, -.42), (.36, .02, -.12), .010)
@@ -126,10 +127,10 @@ def build(quality=1., seed=7):
     out['jaw'] = dict(v=v, f=f, P=P, base=base, tip=tip)
     o = out['ear']; r = o['P'][:, 0]
     inner = (r[:, 1] < 0) & (np.abs(r[:, 0]) < .13)
-    o['base'], o['tip'] = paint(np.where(inner, .8, 0), np.where(inner, 0, smooth(r[:, 2], .10, .30)))
+    o['base'], o['tip'] = paint(np.where(inner, .8 * smooth(r[:, 2], .04, .20), 0), np.where(inner, 0, smooth(r[:, 2], .10, .30)))
     for k in ('P', 'v'):
         q = np.asarray(o[k], float) * [.92, 1.0, 1.32]
-        q[..., 0] *= .55 + .45 * smooth(q[..., 2], -.10, .16)    # the base tucks into the skull
+        q[..., 0] *= .40 + .60 * smooth(q[..., 2], -.10, .20)    # the base tucks into the skull
         o[k] = q.astype('f')
     return out
 

@@ -48,7 +48,7 @@ def full_body(root, quality, look='wolf'):
                 for o, a in zip(joints, (*p['legs'][kind][side], p.get('paws', (0, 0))[kind == 'hind'])):
                     o.rotation_euler.x += h * (a - o.rotation_euler.x)
         if look == 'fox':                                       # the neck reaches from the shoulders into the back of the skull
-            d = np.array([0, .40, -.10]) + np.array(p.get('head_at', (0, 0, 0))) - fox.NECK
+            d = np.array([0, .30, -.24]) + np.array(p.get('head_at', (0, 0, 0))) - fox.NECK
             neck.rotation_euler = (np.arctan2(-d[1], d[2]), 0, np.arctan2(-d[0], -d[1])); neck.scale = (1, 1, np.linalg.norm(d))
         return pitch
 
@@ -77,7 +77,7 @@ def make(quality=1., full=False, look='wolf'):
 
 
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
-    skin = material('foxskin', (.16, .085, .050), .9, spec=.08) if vixen else SKIN
+    skin = material('foxskin', (.15, .045, .014), .9, spec=.08) if vixen else SKIN
     H(mesh('head', W['head']['v'], W['head']['f'], skin, head)); H(strands('head_fur', W['head'], head, .0029))
     for sv, sf in scars:
         H(mesh('scar', shape(sv) if full else sv, sf, SCAR, head))
@@ -90,7 +90,7 @@ def make(quality=1., full=False, look='wolf'):
     ears = {}
     for s, k in ((-1, 'ear_l'), (1, 'ear_r')):
         e = add(k, None, head)
-        mesh(k, W['ear']['v'], W['ear']['f'], SKIN, e); strands(k + '_fur', W['ear'], e, .0036)
+        mesh(k, W['ear']['v'], W['ear']['f'], skin, e); strands(k + '_fur', W['ear'], e, .0036)
         ears[k] = (e, s)
     for b, t, r, part in (fox if vixen else wolf).teeth():
         b, t = (tuple(shape(q)) for q in (b, t))

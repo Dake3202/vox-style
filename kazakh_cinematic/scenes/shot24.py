@@ -24,10 +24,10 @@ def stage(quality):
     from rigs import hare_rig, kit
     hero = hare_rig.make('hero', 'young', quality, 21)
     old = hare_rig.make('old', 'old', quality * .8, 33, 1.1, back=True)
-    kit.lamp('moon_rim', 'AREA', 760, (1, .58, .26), (1.6, 2.2, 1.7), (0, 0, 0), .8)
-    kit.lamp('moon_left', 'AREA', 620, (1, .60, .30), (-1.9, 2.0, 1.5), (0, 0, 0), .8)
+    kit.lamp('moon_rim', 'AREA', 520, (1, .62, .32), (1.6, 2.2, 1.7), (0, 0, 0), .8)
+    kit.lamp('moon_left', 'AREA', 420, (1, .64, .36), (-1.9, 2.0, 1.5), (0, 0, 0), .8)
     kit.lamp('teal_fill', 'AREA', 34, (.45, .72, .80), (-1.9, -2.8, .4), (0, 0, 0), 1.8)
-    kit.lamp('face_key', 'AREA', 22, (.98, .80, .62), (1.5, -2.9, -.3), (0, 0, 0), .9)
+    kit.lamp('face_key', 'AREA', 40, (.98, .84, .70), (1.5, -2.9, -.3), (0, 0, 0), .9)
     kit.world((.03, .09, .11), .30)
     cam = kit.camera(52, 3.2)
 

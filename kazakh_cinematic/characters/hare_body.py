@@ -22,7 +22,7 @@ def torso_fn(p):
 def upper_fn(seg, r0, r1):
     def fn(p):
         d = sdf.capsule(p, (0, 0, .03), tuple(seg), r0, r1, (.8, 1, 1))
-        return sdf.union(d, sdf.ellipsoid(p, (0, .04, .0), (.115, .225, .235)), .08) if r0 > .1 else d     # haunch
+        return sdf.union(d, sdf.ellipsoid(p, (0, .05, -.02), (.128, .255, .260)), .08) if r0 > .1 else d     # haunch
     return fn
 
 
@@ -44,7 +44,7 @@ def foot_fn(seg, r, paw):
 
 def shade(part, k):
     """The coat pales evenly down the leg, so the joints leave no seam."""
-    a, b = dict(upper=(.06, .16), lower=(.16, .34), foot=(.34, .58))[part.split('_')[1]]
+    a, b = dict(upper=(-.04, .16), lower=(.16, .34), foot=(.34, .58))[part.split('_')[1]]
     return a + (b - a) * smooth(k, 0., 1.)
 
 
@@ -65,7 +65,7 @@ def build(look, quality=1., seed=23):
     k = (smooth(r[:, 2], -.02, .06) * (1 - smooth(np.abs(r[:, 0]), .03, .09)) * smooth(r[:, 1], .05, .2) * .8)[:, None]      # dark line down the back
     b, t = b * (1 - k) + DARK * k, t * (1 - k) + DARK * 2 * k
     out['torso'] = dict(v=v, f=f, P=P, base=b, tip=t)
-    for name, S, r0, r1, l1, rf, paw in (('front', FRONT, .082, .052, .036, .040, .06), ('hind', HIND, .155, .086, .044, .046, .22)):
+    for name, S, r0, r1, l1, rf, paw in (('front', FRONT, .082, .052, .036, .040, .06), ('hind', HIND, .165, .094, .047, .046, .22)):
         for part, fn, seg, n, ln in ((f'{name}_upper', upper_fn(S['upper'], r0, r1), S['upper'], 14000, .045), (f'{name}_lower', lower_fn(S['lower'], r1 * 1.05, l1), S['lower'], 11000, .032), (f'{name}_foot', foot_fn(S['foot'], rf, paw), S['foot'], 9000, .020)):
             lo, hi = np.minimum(0, seg) - [.16, .32, .20], np.maximum(0, seg) + [.16, .32, .28]
             v, f = sdf.mesh(fn, lo, hi, .012)

@@ -27,9 +27,9 @@ def stage(quality):
     fox = wolf_rig.make(quality * 1.1, full=True, look='fox')
     hare = hare_rig.make('hero', 'young', quality * 1.1, 21)
     kit.lamp('moon_rim', 'AREA', 700, (1, .62, .30), (1.4, 3.0, 2.2), (0, 0, 0), 1.0)
-    kit.lamp('moon_top', 'AREA', 420, (.70, .86, .95), (-2.0, 2.6, 2.4), (-.3, 0, 0), 1.0)
-    kit.lamp('teal_fill', 'AREA', 60, (.45, .72, .80), (-2.4, -3.2, 1.0), (0, 0, 0), 2.0)
-    kit.lamp('face_key', 'AREA', 70, (1, .84, .68), (1.4, -3.4, 1.2), (-.1, 0, 0), 1.2)
+    kit.lamp('moon_top', 'AREA', 230, (.85, .80, .74), (-2.0, 2.6, 2.4), (-.3, 0, 0), 1.0)
+    kit.lamp('teal_fill', 'AREA', 46, (.45, .72, .80), (-2.4, -3.2, 1.0), (0, 0, 0), 2.0)
+    kit.lamp('face_key', 'AREA', 52, (1, .74, .52), (1.4, -3.4, 1.2), (-.1, 0, 0), 1.2)
     kit.world((.03, .09, .11), .35)
     cam = kit.camera(60, 3.6)
 

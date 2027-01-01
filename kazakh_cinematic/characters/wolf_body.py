@@ -27,8 +27,8 @@ def blunt(p):
 
 def torso_fn(p):
     q = p.copy(); q[..., 0] = np.abs(q[..., 0])
-    d = sdf.capsule(q, (0, .28, -.10), (0, 1.35, .10), .42, .64, (.88, 1, 1))
-    d = sdf.union(d, sdf.ellipsoid(q, (0, 1.52, -.22), (.56, .80, .84)), .25)
+    d = sdf.capsule(q, (0, .22, -.06), (0, 1.35, -.06), .47, .62, (.90, 1, 1))      # thick neck, level with the withers
+    d = sdf.union(d, sdf.ellipsoid(q, (0, 1.50, -.36), (.56, .84, .78)), .25)
     d = sdf.union(d, sdf.capsule(q, (0, 1.7, -.10), (0, 2.75, .04), .66, .49, (.86, 1, 1)), .25)
     d = sdf.union(d, sdf.ellipsoid(q, (0, 3.22, .02), (.44, .66, .52)), .2)
     d = sdf.union(d, sdf.ellipsoid(q, (.34, 1.44, -.26), (.25, .40, .62)), .13)      # shoulder blades
@@ -80,7 +80,7 @@ def build(quality=1., seed=17, torso_fn=torso_fn):
     tail = lambda p: smooth(p[:, 1], 3.8, 4.1)
     P, r = groom(v, f, int(170000 * quality),
                  lambda p: np.stack([p[:, 0] * .25, 1 + 0 * p[:, 0], -.55 * smooth(-p[:, 2], -.2, .5) - .7 * tail(p)], 1),
-                 lambda p: .16 + .24 * ruff(p) * (1 - .75 * smooth(p[:, 2], .10, .45)) * (1 - .45 * smooth(-p[:, 1], -.75, -.35)) + (.04 + .10 * (1 - smooth(p[:, 1], 1.4, 2.6))) * ridge(p) * (1 - tail(p)) + .08 * smooth(-p[:, 2], .35, .8) + .30 * tail(p),
+                 lambda p: .16 + .22 * ruff(p) * (1 - .35 * smooth(p[:, 2], .10, .45)) * (1 - .45 * smooth(-p[:, 1], -.75, -.35)) + (.04 + .10 * (1 - smooth(p[:, 1], 1.4, 2.6))) * ridge(p) * (1 - tail(p)) + .08 * smooth(-p[:, 2], .35, .8) + .30 * tail(p),
                  lambda p: .18 + (.05 + .12 * (1 - smooth(p[:, 1], 1.4, 2.6))) * ridge(p) + .08 * ruff(p) + .10 * tail(p), rng, clump=95, droop=.25, frizz=.13, pull=.85)
     w = .42 * smooth(-r[:, 2], .30, .85) + .30 * ruff(r) * smooth(-r[:, 2], -.05, .45) + .14 * (rng.random(len(r)) < .2)
     b, t = paint(r, w)

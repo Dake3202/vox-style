@@ -63,6 +63,9 @@ def make(quality=1., full=False, look='wolf'):
         scars = wolf.scar_mesh(W['head']['v'])
         for part in ('head', 'jaw'):
             W[part]['v'], W[part]['P'] = shape(W[part]['v']), shape(W[part]['P']).astype('f')
+        P = W['head']['P']; r = P[:, :1]                         # cheeks and nape are shaggy, so the head grows out of the mane
+        k = smooth(r[..., 1], -.12, .25) * smooth(.34 - r[..., 2], 0., .30) * smooth(r[..., 2], -.50, -.20)
+        W['head']['P'] = (r + (P - r) * (1 + .7 * k[..., None])).astype('f')
     else:
         scars = [] if vixen else wolf.scar_mesh(W['head']['v'])
     root = add('wolf_root', None)

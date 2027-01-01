@@ -6,7 +6,7 @@ import numpy as np
 from .shot01 import FPS, SIZE, blink, ease  # noqa: F401
 
 DUR = 3.0
-BACKDROP = dict(seed=97, moon=(.50, .13), moon_r=.10)
+BACKDROP = dict(seed=97, moon=(.655, .17), moon_r=.10)
 GROUND = -1.42
 _env = pathlib.Path(__file__).parents[1] / 'audio' / 'shot10_mouth.json'
 MOUTH = json.loads(_env.read_text()) if _env.exists() else [0] * 999
@@ -33,10 +33,10 @@ def stage(quality):
     kit.lamp('face_key', 'AREA', 70, (.98, .80, .62), (1.2, -3.6, 1.7), (0, 0, 0), 1.1)
     kit.world((.03, .09, .11), .35)
     kit.depth_fog(.8, 7.5, (.012, .046, .055), .82)
-    cam = kit.camera(55, 2.8)
+    cam = kit.camera(48, 2.8)
 
     def apply(p):
         hero(p['hero'])
-        kit.aim(cam, (0, -4.6 + .55 * p['cam'], -.18), (0, 0, -.26 + .06 * p['cam']), (0, -.3, 0))
+        kit.aim(cam, (0, -4.6 + .55 * p['cam'], -.18), (0, 0, -.16 + .06 * p['cam']), (0, -.3, 0))
 
     return apply

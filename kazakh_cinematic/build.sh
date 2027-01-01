@@ -9,7 +9,7 @@ for s in "$@"; do
   rm -rf renders/$s
   case $s in shot01) v=voice ;; endcard) v=voice_endcard ;; *) v=voice${s#shot} ;; esac
   $PY scripts/$v.py
-  $PY scripts/render_shot.py $s renders/$s/char --samples 18
+  $PY scripts/render_shot.py $s renders/$s/char --samples ${SAMPLES:-11}
   $PY scripts/composite.py renders/$s/char renders/$s/comp --shot $s
   src=comp
   if [ $s = endcard ]; then $PY scripts/endcard.py renders/$s/comp renders/$s/card; src=card; fi

@@ -25,6 +25,18 @@ def blunt(p):
     return q
 
 
+def profile(T):
+    """Reshape a built torso for a pure silhouette: level withers, a smooth nape and a short throat ruff."""
+    def low(p):
+        q = np.array(p, float); z = q[..., 2]
+        q[..., 2] = np.where(z > .28, .28 + (z - .28) * (1 - .55 * smooth(q[..., 1], .5, 1.1) * (1 - smooth(q[..., 1], 2.0, 2.8))), z)
+        return q
+    r = T['P'][:, :1]
+    top = smooth(r[..., 2], .25, .50) * (1 - smooth(r[..., 1], 2.6, 3.4)); throat = (1 - smooth(r[..., 1], .7, 1.3)) * smooth(-r[..., 2], .0, .3)
+    hair = r + (T['P'] - r) * (1 - .60 * top - .62 * throat)[..., None]
+    return dict(T, v=low(T['v']), P=low(hair).astype('f'))
+
+
 def torso_fn(p):
     q = p.copy(); q[..., 0] = np.abs(q[..., 0])
     d = sdf.capsule(q, (0, .22, -.06), (0, 1.35, -.06), .47, .62, (.90, 1, 1))      # thick neck, level with the withers

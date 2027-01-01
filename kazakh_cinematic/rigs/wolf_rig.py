@@ -8,10 +8,10 @@ from .kit import *  # noqa: F403
 from .hare_rig import Lid, gape, line, stride
 
 
-def full_body(root, quality, look='wolf'):
+def full_body(root, quality, look='wolf', profile=False):
     """Torso and four two-joint legs moved by rigs.gait; returns apply(p) reading p['walk'] (cycles) and p['cycle'] (their length)."""
     B = (fox.build_body if look == 'fox' else wolf_body.build)(quality)
-    torso = add('ctl_torso', None, root); T = B['torso']
+    torso = add('ctl_torso', None, root); T = wolf_body.profile(B['torso']) if profile else B['torso']
     skin, fur = mesh('torso', T['v'], T['f'], SKIN, torso), strands('torso_fur', T, torso, .0050)
     if look == 'fox':
         neck = add('ctl_neck2', None, root); neck.location = fox.NECK
@@ -55,7 +55,8 @@ def full_body(root, quality, look='wolf'):
     return apply
 
 
-def make(quality=1., full=False, look='wolf'):
+def make(quality=1., full=False, look='wolf', profile=False):
+    """profile: a wolf seen only as a shadow, where the outline alone has to say 'wolf'."""
     vixen = look == 'fox'
     W = (fox if vixen else wolf).build(quality)
     shape = wolf_body.blunt if full and not vixen else np.array
@@ -65,7 +66,7 @@ def make(quality=1., full=False, look='wolf'):
             W[part]['v'], W[part]['P'] = shape(W[part]['v']), shape(W[part]['P']).astype('f')
         P = W['head']['P']; r = P[:, :1]                         # cheeks and nape are shaggy, so the head grows out of the mane
         k = smooth(r[..., 1], -.12, .25) * smooth(.34 - r[..., 2], 0., .30) * smooth(r[..., 2], -.50, -.20)
-        W['head']['P'] = (r + (P - r) * (1 + .7 * k[..., None])).astype('f')
+        W['head']['P'] = (r + (P - r) * (1 + (-.45 if profile else .7) * k[..., None])).astype('f')
     else:
         scars = [] if vixen else wolf.scar_mesh(W['head']['v'])
     root = add('wolf_root', None)
@@ -88,7 +89,7 @@ def make(quality=1., full=False, look='wolf'):
     if vixen:
         line(skull, fox.cavity, MOUTH_IN); line(chin, fox.cavity, MOUTH_IN)
     if full:
-        body = full_body(root, quality, look)
+        body = full_body(root, quality, look, profile)
     else:
         mesh('neck', W['neck']['v'], W['neck']['f'], SKIN, neck)
         neck_fur = strands('neck_fur', W['neck'], neck, .0041)
@@ -103,7 +104,7 @@ def make(quality=1., full=False, look='wolf'):
             t = tuple(np.array(b) + (np.array(t) - b) * .62); r *= 1.12
         (H if part == 'head' else J)(spike(b, t, r, TOOTH, head if part == 'head' else jaw))
     nose = lambda q: tuple(shape(np.array(q, float))) if full or vixen else q
-    H(ball('nose', fox.NOSE_AT if vixen else nose((0, -1.205, -.095)), .1, NOSE, head, (.50, .50, .42) if vixen else (1.05 if full else .90, .62, .80 if full else .66)))
+    H(ball('nose', fox.NOSE_AT if vixen else nose((0, -1.165, -.150) if profile else (0, -1.205, -.095)), .1, NOSE, head, (.50, .50, .42) if vixen else (.7, .60, .55) if profile else (1.05 if full else .90, .62, .80 if full else .66)))
     for s in (-1, 1):
         if vixen:
             H(ball('nostril', (s * .022, -1.168, -.136), .012, PUPIL, head, (1, .5, .75), 20)); continue
@@ -163,7 +164,7 @@ def make(quality=1., full=False, look='wolf'):
             e.matrix_parent_inverse = Matrix.Translation(-PIV)
             if vixen:
                 o = np.array(o) * [.66, 1.5, .70]                # set into the smaller skull
-            e.matrix_basis = Matrix.Translation(o) @ Matrix(M).to_4x4() @ Matrix.Scale(1.08 if full and not vixen else .86, 4)
+            e.matrix_basis = Matrix.Translation(o) @ Matrix(M).to_4x4() @ Matrix.Scale(1.34 if profile else 1.08 if full and not vixen else .86, 4)
         for g, s in zip(eyes, (-1, 1)):                          # 'cross' turns both pupils in towards what is in front of the muzzle
             g.rotation_euler = (-p['gaze_z'] * .6, 0, p['gaze_x'] - s * p.get('cross', 0.))
         if vixen:

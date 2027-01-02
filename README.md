@@ -15,6 +15,7 @@ Fast-cut, Vox-style explainer videos about Astana and Shymkent, in Kazakh. They 
 | `maqsat/maqsat_9x16.mp4`, `maqsat/cover.png` | 1080×1920, paper collage: why goals die before February and what to do instead; music and effects only, no voiceover | 35 s |
 | `derek/derek_9x16.mp4`, `derek/cover.png` | 1080×1920, paper collage: five facts about New Year around the world; music and effects only, no voiceover | 35 s |
 | `metro/metro_9x16.mp4`, `metro/cover.png` | 1080×1920, paper collage about the Almaty metro with two voices | 35 s |
+| `baiqonyr/baiqonyr_9x16.mp4`, `baiqonyr/cover.png` | 1080×1920, paper collage about how Baikonur got its name, with two voices | 35 s |
 
 ## Build
 
@@ -33,6 +34,7 @@ Needs Python 3 with NumPy and Pillow, Node.js with Playwright and its Chromium, 
 ./maqsat/build.sh     # goals collage and its cover
 ./derek/build.sh      # New Year facts collage and its cover
 ./metro/build.sh      # Almaty metro collage and its cover
+./baiqonyr/build.sh   # Baikonur name collage and its cover
 ```
 
 The videos and intermediate files are not committed.
@@ -55,6 +57,7 @@ The videos and intermediate files are not committed.
 - `maqsat/`: the goals collage, same layout as `tungi/`, whose textures and helpers it uses; animal photos come from `qyshu/img/` and `tungi/img/`. The 66-day average (18 to 254) is from [Lally et al., UCL](https://www.ucl.ac.uk/news/2009/aug/how-long-does-it-take-form-habit)
 - `derek/`: the New Year facts collage, same layout; `prep.py` draws the map from `data/`, photos come from `tungi/img/`. Times are for Kazakhstan (UTC+5)
 - `metro/`: the Almaty metro collage; `timing.py` places the turns of `audio/voice.mp3`, and scenes follow them. Textures and animal cut-outs come from `tungi/`
+- `baiqonyr/`: the Baikonur name collage, same layout as `metro/`; `prep.py` draws the map and the cut-outs
 
 ## Credits
 
@@ -99,5 +102,8 @@ Photos from Wikimedia Commons, resized here and cropped and halftoned in the vid
 - `tungi/img/cat2.jpg`: [Cat Naps (51852082630)](https://commons.wikimedia.org/wiki/File:Cat_Naps_%2851852082630%29.jpg), Dennis Sylvester Hurd, cut out, CC0
 - `metro/img/big.jpg`: [Almaty, Kazakhstan (Алматы, Қазақстан) 🇰🇿 - Metro 2026 - 2](https://commons.wikimedia.org/wiki/File:Almaty%2C_Kazakhstan_%28%D0%90%D0%BB%D0%BC%D0%B0%D1%82%D1%8B%2C_%D2%9A%D0%B0%D0%B7%D0%B0%D2%9B%D1%81%D1%82%D0%B0%D0%BD%29_%F0%9F%87%B0%F0%9F%87%BF_-_Metro_2026_-_2.jpg), Sharon Hahn Darlin, CC BY 4.0
 - `metro/img/a3.jpg`: [Almaty, Kazakhstan (Алматы, Қазақстан) 🇰🇿 - Metro 2026 - 3](https://commons.wikimedia.org/wiki/File:Almaty%2C_Kazakhstan_%28%D0%90%D0%BB%D0%BC%D0%B0%D1%82%D1%8B%2C_%D2%9A%D0%B0%D0%B7%D0%B0%D2%9B%D1%81%D1%82%D0%B0%D0%BD%29_%F0%9F%87%B0%F0%9F%87%BF_-_Metro_2026_-_3.jpg), Sharon Hahn Darlin, CC BY 4.0
+- `baiqonyr/img/launch.jpg`: [Soyuz TMA-13 lift off with Expedition 18 crew from Baikonur Cosmodrome](https://commons.wikimedia.org/wiki/File:Soyuz_TMA-13_lift_off_with_Expedition_18_crew_from_Baikonur_Cosmodrome.jpg), NASA/Bill Ingalls, public domain
+- `baiqonyr/img/u2.jpg`: [Lockheed U-2 full view](https://commons.wikimedia.org/wiki/File:Lockheed_U-2_full_view.jpg), public domain
+- `baiqonyr/img/gagarin.jpg`: [Yuri Gagarin (1961) - Restoration](https://commons.wikimedia.org/wiki/File:Yuri_Gagarin_%281961%29_-_Restoration.jpg), Arto Jousi, public domain
 
-Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif, Inter and Shantell Sans, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms; the voices in `metro/` with vidIQ.
+Map data: Natural Earth, public domain. Fonts: Oswald, PT Serif, Inter and Shantell Sans, SIL Open Font License (texts in `fonts/`). Voice and music: generated with ElevenLabs, subject to its terms; the voices in `metro/` and `baiqonyr/` with vidIQ.

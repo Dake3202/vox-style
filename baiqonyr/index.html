@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Osw;src:url(../fonts/Oswald.ttf);font-weight:200 700}@font-face{font-family:Int;src:url(../fonts/Inter.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#18161a;color:#18161a}
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden;background-size:cover}.a{position:absolute;white-space:nowrap}
+.o{font:700 100px/1.14 Osw;text-transform:uppercase}.c{left:0;right:0;text-align:center}
+.k{background:#18161a;color:#fff;padding:4px 34px 12px;display:inline-block}.y{background:#ffd60a;color:#18161a;padding:4px 34px 12px;display:inline-block}.r{background:#d7263d;color:#fff;padding:4px 34px 12px;display:inline-block}.w{color:#fff}
+.f{inset:0;width:100%;height:100%;object-fit:cover}.i{font:700 44px/1.35 Int}
+.slip{width:640px;padding:22px 34px;background:#fdfbf5;font:700 54px Int;box-shadow:0 6px 0 #0003}
+.pr{border:18px solid #fdfbf5;box-shadow:0 8px 0 #0003}
+svg.a{overflow:visible}
+</style><div id="st"></div><script src="words.js"></script><script src="gen/map.js"></script><script>
+// Scene times come from timing.py; idle motion follows the 100 bpm music (beats at .522 + .6n)
+const B=n=>.522+.6*n,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),L=(a,b,k)=>a+(b-a)*k,E=x=>1-(1-cl(x))**4,IO=x=>{x=cl(x);return x*x*(3-2*x)};
+const S=[],st=document.getElementById('st');
+// e(time, kind, style, html, rotation, class, motion): one paper piece; kind: pop, up, l, r, 0
+const e=(t,k,css,h,r=0,c='',m='')=>`<div class="a ${c}" data-t="${t}" data-k="${k}" data-r="${r}" data-m="${m}" style="${css}">${h}</div>`;
+const img=(t,k,css,src,r=0,m='')=>`<img class="a" data-t="${t}" data-k="${k}" data-r="${r}" data-m="${m}" style="${css}" src="${src}">`;
+const sc=(a,bg,h,fn)=>{const d=document.createElement('div');d.className='s';d.style.backgroundImage=bg?`url(../tungi/gen/${bg}.jpg)`:'none';d.innerHTML=h;st.appendChild(d);S.push({a,d,fn,els:[...d.querySelectorAll('[data-t]')]})};
+const G='../tungi/gen/';
+const shade=(a,b,c)=>`<div class="a" style="inset:0;background:linear-gradient(${a},${b} 45%,${c})"></div>`;
+// Real coordinates: launch site 63.34 E 45.92 N, old Baikonur village 66.05 E 47.83 N
+const XY=(lo,la)=>[(lo-46)*24,(56-la)*36],C=XY(63.34,45.92),V=XY(66.05,47.83);
+const ROCK=`<g class="fl"><path d="M-46 300Q0 520 46 300Z" fill="#ffd60a"/><path d="M-26 300Q0 430 26 300Z" fill="#fdfbf5"/></g><path d="M-34 300L-26 -60Q0 -190 26 -60L34 300Z" fill="#e9e2d2" stroke="#18161a" stroke-width="8"/><path d="M-26 -60Q0 -190 26 -60Z" fill="#7fb23a" stroke="#18161a" stroke-width="8"/><path d="M-36 300L-40 120Q-70 60 -84 290L-88 300ZM36 300L40 120Q70 60 84 290L88 300Z" fill="#c9c0ad" stroke="#18161a" stroke-width="8"/><path d="M-30 40H30M-32 130H32" stroke="#d7263d" stroke-width="14"/>`;
+const sign=(t,top,txt,id,w=800)=>`<div class="a ${id}" data-t="${t}" data-k="up" data-r="0" style="left:${540-w/2}px;top:${top}px;width:${w}px;height:230px;background:#fdfbf5;border:12px solid #18161a;border-radius:18px;font:700 124px/200px Osw;text-align:center;text-transform:uppercase">${txt}</div>`;
+sc(SC[0],'',`<img class="a f" src="img/launch.jpg" style="object-position:50% 50%">`+shade('#0009','#0000','#000a')+
+ e(.05,'pop','top:230px;font-size:190px','<span class="y">Байқоңыр</span>',-3,'o c')+e(.6,'l','top:490px;font-size:118px','<span class="k">ғарыш айлағы</span>',2,'o c')+e(1.3,'r','top:665px;font-size:170px','<span class="r">қайда?</span>',-2,'o c')+e(T[1],'pop','top:1420px;font-size:112px','<span class="y">Байқоңырда ғой!</span>',2,'o c'));
+sc(SC[1],'blue',`<svg class="a" style="left:0;top:520px" width="1080" height="900"><g class="mp"><path d="${MAPK}" fill="#f0e9da" stroke="#18161a" stroke-width="5" vector-effect="non-scaling-stroke"/><path d="${LAKE}" fill="#5b9fc4" stroke="#18161a" stroke-width="2" vector-effect="non-scaling-stroke"/></g><path class="rt" fill="none" stroke="#d7263d" stroke-width="16" stroke-dasharray="26 18"/><g class="pc"><circle r="26" fill="#d7263d" stroke="#fdfbf5" stroke-width="9"/></g><g class="pv"><circle r="26" fill="#18161a" stroke="#fdfbf5" stroke-width="9"/></g></svg>`+
+ e(SC[1]+.15,'pop','top:190px;font-size:230px','<span class="r">Жоқ!</span>',-4,'o c')+
+ e(T[2]+1.3,'l','left:60px;top:1150px;font-size:66px','<span class="r">Ғарыш айлағы</span>',-2,'o')+e(T[2]+1.75,'r','right:50px;top:590px;font-size:66px','<span class="k">Ескі Байқоңыр</span>',2,'o')+
+ e(T[2]+3,'pop','top:1480px;font-size:150px','<span class="y">≈300 км</span>',-2,'o c')+e(T[3],'pop','left:610px;top:975px;font-size:72px','<span class="r">Қалайша?</span>',-5,'o'),
+ (s,t)=>{const q=c=>s.d.querySelector(c),k=IO((t-T[2]-.55)/1.1),z=L(1,4.6,k),mx=(C[0]+V[0])/2,my=(C[1]+V[1])/2,cx=L(mx,540,k),cy=L(my,440,k)+L(60,0,k),f=([x,y])=>[cx+(x-mx)*z,cy+(y-my)*z],[a,b]=f(C),[c,d]=f(V);
+  q('.mp').setAttribute('transform',`translate(${cx-mx*z} ${cy-my*z}) scale(${z})`);q('.pc').setAttribute('transform',`translate(${a} ${b})`);q('.pv').setAttribute('transform',`translate(${c} ${d})`);q('.pv').style.opacity=t>T[2]+1.75?1:0;
+  const r=IO((t-T[2]-1.9)/1.1);q('.rt').setAttribute('d',`M${a} ${b}L${L(a,c,r)} ${L(b,d,r)}`);q('.rt').style.opacity=r>0?1:0});
+sc(SC[2],'paper',e(SC[2]+.1,'pop','top:200px;font-size:76px','<span class="k">Айлақ осының жанында:</span>',-2,'o c')+
+ `<svg class="a" style="left:0;top:0" width="1080" height="1920"><path d="M250 560V1120M830 560V1120" stroke="#18161a" stroke-width="26"/><path d="M-20 1120H1100M-20 1190H1100" stroke="#18161a" stroke-width="16"/>${Array.from({length:12},(_,i)=>`<path d="M${i*96+10} 1098V1212" stroke="#6b4a33" stroke-width="26"/>`).join('')}</svg>`+sign(SC[2]+.35,470,'Төретам','s1')+
+ e(T[4]+3.1,'pop','left:150px;top:505px;font-size:128px','<span class="r">Байқоңыр</span>',-7,'o')+
+ e(T[4]+2.35,'l','top:780px;font-size:76px','<span class="y">Батысты шатастыру үшін</span>',1.5,'o c')+e(T[4]+4.25,'r','right:80px;top:940px;font-size:74px','<span class="k">деседі</span>',-3,'o')+
+ img(T[5]-.35,'up','left:60px;top:1230px;height:700px',G+'birdA.png',-2,'look')+e(T[5],'pop','left:440px;top:1430px;font-size:72px','<span class="k">Алдай алды ма?</span>',4,'o'));
+sc(SC[3],'blue',e(SC[3]+.1,'pop','top:190px;font-size:230px','<span class="r">Жоқ!</span>',-4,'o c')+img(T[6]+.85,'r','left:60px;top:560px;width:960px','gen/u2.png',-4,'look')+e(T[6]+1.15,'l','top:1130px;font-size:120px','<span class="k">АҚШ ұшағы U-2</span>',-2,'o c')+e(T[6]+2.1,'pop','top:1310px;font-size:230px','<span class="y">1957</span>',3,'o c')+e(T[6]+3.3,'r','top:1610px;font-size:96px','<span class="r">суретке түсірді!</span>',-2,'o c')+`<div class="a fs" style="inset:0;background:#fff;opacity:0"></div>`,
+ (s,t)=>s.d.querySelector('.fs').style.opacity=t>T[6]+3.25?Math.max(0,.9-(t-T[6]-3.25)*2.6):0);
+sc(SC[4],'red',`<svg class="a" style="left:0;top:0" width="1080" height="1920"><g class="rk">${ROCK}</g></svg>`+img(SC[4]+.1,'up','left:20px;bottom:0;height:1180px','gen/gagarin.png',0)+e(SC[4]+.2,'pop','top:200px;font-size:170px','<span class="y">Гагарин</span>',-3,'o c')+e(T[7]+.9,'l','top:440px;font-size:112px','<span class="k">осы жерден ұшты!</span>',2,'o c')+e(T[7]+1.3,'pop','right:50px;top:1560px;font-size:100px','<span class="y">12.04.1961</span>',-3,'o'),
+ (s,t)=>{const u=cl((t-T[7]-.7)/2);s.d.querySelector('.rk').setAttribute('transform',`translate(${880+4*Math.sin(t*40)} ${1180-900*u*u}) scale(1.15)`);s.d.querySelector('.fl').setAttribute('transform',`scale(1 ${1+.12*Math.sin(t*50)})`)});
+sc(SC[5],'yellow',e(SC[5]+.15,'pop','top:210px;font-size:112px','<span class="k">Жанындағы қала</span>',-2,'o c')+sign(SC[5]+.4,520,'Ленинск','l1')+`<svg class="a" style="left:0;top:0" width="1080" height="1920"><path class="x" d="M170 720L910 545" stroke="#d7263d" stroke-width="30" stroke-linecap="round" pathLength="1" stroke-dasharray="1 2"/><path class="x" d="M540 800V920M490 870L540 925L590 870" fill="none" stroke="#18161a" stroke-width="22" stroke-linecap="round" pathLength="1" stroke-dasharray="1 2"/></svg>`+sign(T[8]+1.2,960,'Байқоңыр','l2')+e(T[8]+2.1,'pop','top:1270px;font-size:330px','<span class="r">1995</span>',-3,'o c')+e(T[8]+2.9,'l','top:1690px;font-size:72px','<span class="k">Атын сол жылы ғана алды</span>',1.5,'o c'),
+ (s,t)=>s.d.querySelectorAll('.x').forEach((x,i)=>{const k=IO((t-T[8]-.65-i*.2)/.35);x.style.strokeDashoffset=1-k;x.style.opacity=k>0?1:0}));
+sc(SC[6],'red',e(SC[6]+.1,'pop','top:240px;font-size:138px','<span class="y">Сен білдің бе?</span>',-2,'o c')+img(SC[6]+.2,'up','left:140px;top:590px;width:800px',G+'hamster.png',0,'chew')+e(T[9]+.95,'l','top:1350px;font-size:128px','<span class="k">Комментке жаз!</span>',2,'o c'));
+sc(SC[7],'yellow',e(SC[7]+.1,'l','top:250px;font-size:124px','Инстаграмыма',-2,'o c')+e(SC[7]+.7,'pop','top:410px;font-size:190px','<span class="r">жазыл!</span>',2,'o c')+e(SC[7]+1,'r','top:680px;font-size:96px','<span class="k" style="text-transform:none">@lifeofdake</span>',-1,'o c')+
+ img(SC[7]+.3,'up','left:40px;top:890px;height:760px',G+'birdA.png',-3,'dance')+e(T[10]+1.3,'pop','left:560px;top:975px;font-size:112px','досыңа',3,'o')+e(T[10]+1.75,'pop','left:560px;top:1120px;font-size:130px','<span class="k">жібер!</span>',-3,'o')+
+ `<div class="a i" style="left:60px;right:60px;top:1720px;white-space:normal;font-size:20px;font-weight:600;text-align:center">Фото: Wikimedia Commons. Bill Ingalls / NASA · Lockheed U-2 (қоғамдық игілік) · Arto Jousi · Raining128, CC BY-SA 3.0 · Pavel Kirillov, CC BY-SA 2.0. Суреттер қиылып, өңделді</div>`);
+window.CUTS=S.map(s=>s.a);
+window.render=t=>{let i=S.length-1;while(i&&t<S[i].a)i--;const D=.3,k=i>0?IO((t-S[i].a)/D):1,q=Math.floor(t*8),bt=((t-.522)/.6),ph=bt-Math.floor(bt);
+ S.forEach((s,n)=>{const on=n==i||n==i-1&&k<1;s.d.style.visibility=on?'visible':'hidden';if(!on)return;
+  // pages shift in from the right, below, left and above in turn; every page also drifts slowly sideways
+  const [dx,dy]=[[1,0],[0,1],[-1,0],[0,-1]][i%4],m=n==i?1-k:-k,tt=n==i?t:s.a+9e-3+(S[i].a-s.a),z=1.03+.012*(t-s.a)+.03*(1-ph)**6*(n==i);
+  s.d.style.transform=`translate(${1080*dx*m}px,${1920*dy*m}px)`;
+  s.els.forEach((el,j)=>{const T=+el.dataset.t,u=(tt-T)/.24,K=el.dataset.k,M=el.dataset.m;let x=(n%2?1:-1)*L(-14,14,cl((t-s.a)/5)),y=0,r=+el.dataset.r+((q*7+j*5)%3-1)*.35,sx=1,sy=1,o=u<0?0:1;
+   if(K=='pop'){const p=cl(u),v=1+2.4*(p-1)**3+1.4*(p-1)**2;sx=sy=L(1.7,1,v)}else if(K=='up')y=1300*(1-E(u/1.3));else if(K=='l')x-=1150*(1-E(u/1.1));else if(K=='r')x+=1150*(1-E(u/1.1));
+   const hop=Math.abs(Math.sin(bt*Math.PI));
+   if(M=='dance'){y-=70*hop;r+=9*Math.sin(bt*Math.PI);sx=Math.floor(bt/4)%2?-1:1}
+   if(M=='dance2'){y-=60*(1-hop);r-=9*Math.sin(bt*Math.PI);sx=Math.floor(bt/2)%2?-1:1}
+   if(M=='look')r+=4*Math.sin(bt*Math.PI/2);if(M=='chew'){sy=1+.025*Math.sin(t*22);sx=1-.02*Math.sin(t*22)}if(M=='breath')sy=1+.03*Math.sin(t*2.2);if(M=='sq'){const c=.04*Math.sin(bt*Math.PI/2);sx=1-c;sy=1+c}
+   el.style.opacity=o;el.style.transformOrigin=/dance|breath|sq|chew/.test(M)?'50% 100%':'50% 50%';el.style.transform=`translate(${x}px,${y}px) rotate(${r}deg) scale(${sx},${sy})`});
+  s.d.querySelectorAll('img.f').forEach(f=>f.style.transform=`scale(${z})`);
+  const mk=s.d.querySelector('.mk');if(mk)mk.setAttribute('cx',L(+mk.dataset.a,+mk.dataset.b,IO((t-s.a-.3)/.7)));
+  if(s.fn)s.fn(s,tt)})};
+// Cover: the key parts stay inside the central 1080x1440 shown in the profile grid
+window.cover=()=>{S.forEach(s=>s.d.style.visibility='hidden');const d=document.createElement('div');d.className='s';d.style.cssText='visibility:visible;z-index:9';
+ d.innerHTML=`<img class="a" src="img/launch.jpg" style="inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%">${shade('#000a','#0000','#000b')}<div class="a o c" style="top:270px;font-size:200px;transform:rotate(-3deg)"><span class="y">Байқоңыр</span></div><div class="a o c" style="top:1130px;font-size:150px;transform:rotate(2deg)"><span class="k">Байқоңырда</span></div><div class="a o c" style="top:1340px;font-size:250px;transform:rotate(-3deg)"><span class="r">емес?!</span></div>`;st.appendChild(d)};
+</script>

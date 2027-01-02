@@ -26,6 +26,9 @@ shot = importlib.import_module(f'scenes.{a.shot}')
 apply = shot.stage(a.quality)
 from rigs import kit  # noqa: E402  (Blender starts here)
 import bpy  # noqa: E402
+from animations.life import live  # noqa: E402
+
+pose = live(shot)
 
 kit.setup_render(shot.SIZE, a.samples, a.scale)
 total = int(shot.FPS * shot.DUR)
@@ -38,6 +41,6 @@ for f in frames:
     if dst.exists() and not a.frames:
         continue
     t0 = time.time()
-    apply(shot.pose(f / shot.FPS)); kit.S.frame_set(f)
+    apply(pose(f / shot.FPS)); kit.S.frame_set(f)
     kit.S.render.filepath = str(dst); bpy.ops.render.render(write_still=True)
     print('FRAME', f, round(time.time() - t0, 1), flush=True)

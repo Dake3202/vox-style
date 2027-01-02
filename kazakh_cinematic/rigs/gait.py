@@ -25,14 +25,15 @@ ZERO = lambda w: 0.
 HOP = dict(front=dict(land=(.40, .47), duty=(.68, .66), lift=.17, push=.75, fold=1.25), hind=dict(land=(.80, .82), duty=(.55, .54), lift=.20, push=1.05, fold=1.15),
            surge=curve((0, -.10), (.22, -.02), (.42, .06), (.62, .05), (.82, -.04)), rise=curve((0, -.13), (.18, -.05), (.36, .05), (.52, -.02), (.68, .02), (.84, -.07)),
            pitch=curve((0, -.04), (.20, -.24), (.38, -.06), (.55, .13), (.72, .22), (.87, .08)), arch=curve((0, .62), (.20, .15), (.36, -.12), (.52, .05), (.70, .60), (.86, .78)))
-RUN = dict(front=dict(land=(.42, .52), duty=(.24, .24), lift=.26, push=.80, fold=1.45), hind=dict(land=(.94, .98), duty=(.23, .23), lift=.24, push=1.15, fold=1.2),
-           surge=ZERO, rise=curve((0, -.06), (.14, -.05), (.32, .13), (.50, -.04), (.64, -.03), (.82, .10)),
-           pitch=curve((0, .02), (.15, -.16), (.32, -.05), (.50, .12), (.66, .10), (.84, .06)), arch=curve((0, .75), (.18, .05), (.33, -.22), (.50, .0), (.70, .55), (.86, .95)))
+# reach: how far a paw swings out past its next (front) or last (hind) print while in the air, in cycles
+RUN = dict(front=dict(land=(.44, .53), duty=(.22, .22), lift=.34, push=.90, fold=1.60, reach=.085), hind=dict(land=(.94, .98), duty=(.22, .22), lift=.26, push=1.25, fold=1.3, reach=.10),
+           surge=ZERO, rise=curve((0, -.10), (.14, -.06), (.32, .17), (.50, -.06), (.64, -.05), (.82, .11)),
+           pitch=curve((0, .02), (.15, -.24), (.32, -.06), (.50, .19), (.66, .17), (.84, .08)), arch=curve((0, .90), (.18, .02), (.33, -.34), (.50, -.05), (.70, .62), (.86, 1.10)))
 WALK = dict(front=dict(land=(.25, .75), duty=(.64, .64), lift=.26, push=.60, fold=1.15), hind=dict(land=(.0, .5), duty=(.64, .64), lift=.20, push=.55, fold=.75),
             surge=ZERO, rise=lambda w: .028 * np.cos(4 * np.pi * (w - .07)), pitch=lambda w: .012 * np.sin(4 * np.pi * (w - .05)), arch=lambda w: .03 * np.sin(4 * np.pi * w))
-GALLOP = dict(front=dict(land=(.46, .60), duty=(.28, .28), lift=.55, push=.80, fold=1.35), hind=dict(land=(.95, .06), duty=(.30, .30), lift=.42, push=.75, fold=.95),
-              surge=ZERO, rise=curve((0, -.12), (.20, -.02), (.38, .10), (.56, -.10), (.72, .0), (.86, .12)),
-              pitch=curve((0, .03), (.18, -.11), (.36, -.05), (.56, .10), (.74, .10), (.88, .06)), arch=curve((0, .42), (.20, .0), (.36, -.16), (.56, .02), (.76, .38), (.90, .55)))
+GALLOP = dict(front=dict(land=(.45, .57), duty=(.25, .25), lift=.62, push=.90, fold=1.55, reach=.075), hind=dict(land=(.95, .04), duty=(.26, .26), lift=.48, push=.95, fold=1.05, reach=.085),
+              surge=ZERO, rise=curve((0, -.20), (.20, -.04), (.37, .20), (.56, -.17), (.72, -.02), (.86, .15)),
+              pitch=curve((0, .04), (.18, -.19), (.36, -.07), (.56, .17), (.74, .16), (.88, .08)), arch=curve((0, .60), (.20, .0), (.36, -.28), (.56, .0), (.76, .55), (.90, .82)))
 GAITS = dict(hop=HOP, run=RUN, walk=WALK, gallop=GALLOP)
 
 
@@ -101,7 +102,8 @@ def step(G, kind, side, w):
     q = (s - 1) * duty / (1 - duty)
     lift = np.sin(np.pi * q ** .85) ** 1.15
     phi = np.interp(q, [0, .30, .55, .82, 1], [P['push'], P['fold'], .55 * P['fold'], -.18, 0])
-    return mark + smooth(q * 1.04) - w, lift, phi
+    out = P.get('reach', 0.) * 6.75 * (q * q * (1 - q) if kind == 'front' else -q * (1 - q) ** 2)
+    return mark + smooth(q * 1.04) + out - w, lift, phi
 
 
 class Mover:

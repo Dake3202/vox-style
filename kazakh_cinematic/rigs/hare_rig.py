@@ -127,6 +127,22 @@ def stride(p, root, move, legs, skin):
     return pitch
 
 
+def limp(skin, hair, E, twist, back, out):
+    """Curl an ear along its length: the tip lags by `back` and `out` radians, the root stays; `twist` is the ear's own turn."""
+    c, s = math.cos(-twist), math.sin(-twist)
+    # a backward lean moves the tip along +Y, an outward one along +X, both seen from the head
+    d = np.array([c * out - s * back, s * out + c * back]); a = np.hypot(*d); d = d / max(a, 1e-6)
+
+    def curl(P):
+        z = np.clip(P[..., 2], 0, None); L = .72; th = a * (z / L) ** 1.5; r = P[..., :2] @ d      # angle grows towards the tip
+        side, up = z * (.4 * th - .03 * th ** 3), z * (1 - .25 * th * th)
+        Q = np.array(P, float); Q[..., :2] += (side + r * (np.cos(th) - 1))[..., None] * d
+        Q[..., 2] = np.where(P[..., 2] > 0, up - r * np.sin(th), P[..., 2])
+        return Q
+
+    skin.data.vertices.foreach_set('co', curl(E['v']).astype('f').ravel()); skin.data.update(); move_strands(hair, curl(E['P']))
+
+
 def raised(root, look, quality, thick):
     """Two forearms on an upright hare; apply(((lift, bend) left, right)): lift 0 hangs, pi points straight up."""
     key = ('arms', look, quality)
@@ -156,8 +172,9 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
     if full:
         body = runner(root, look, quality, thick)
     else:
-        mesh('body', B['body']['v'], B['body']['f'], RSKIN, root)
+        trunk = [mesh('body', B['body']['v'], B['body']['f'], RSKIN, root)]
         body_fur = strands('body_fur', B['body'], root, .0024 * thick)
+        trunk.append(body_fur)
         if back:
             mesh('tail', B['tail']['v'], B['tail']['f'], RSKIN, root); strands('tail_fur', B['tail'], root, .0024 * thick)
     if arms:
@@ -167,7 +184,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
     skull = h(mesh('head', B['head']['v'], B['head']['f'], RSKIN, head)); line(skull, H.cavity, MOUTH_IN); head_fur = h(strands('head_fur', B['head'], head, .0017 * thick))
     jaw.matrix_parent_inverse = Matrix.Translation(-PIV)
     chin = j(mesh('jaw', B['jaw']['v'], B['jaw']['f'], RSKIN, jaw)); line(chin, H.cavity, MOUTH_IN); j(strands('jaw_fur', B['jaw'], jaw, .0016 * thick))
-    h(mesh('nose', B['nose']['v'], B['nose']['f'], HNOSE, head))
+    nose = h(mesh('nose', B['nose']['v'], B['nose']['f'], HNOSE, head))
     h(ball('palate', (0, -.255, H.LIPS + .004), .05, GUM, head, (.95, 1.9, .16)))
     j(ball('gum', (0, -.245, H.LIPS - .006), .05, GUM, jaw, (.72, 1.7, .16)))
     j(ball('tongue', (0, -.240, H.LIPS - .001), .05, TONGUE, jaw, (.50, 1.55, .17)))
@@ -188,8 +205,7 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
         d = np.array([s * .42 + .22, -1., .36]); glints.append(ball('glint', d / np.linalg.norm(d) * H.EYE_R, .0052, GLINT, g, seg=16))
         lids.append(Lid(H.EYE_R * 1.065, s, L['lid'], g, int(4200 * min(quality, 1.2)), thick)); eyes.append(gaze)
         e = add('ear', None, head); e.matrix_parent_inverse = Matrix.Translation(-PIV)
-        mesh('ear', B['ear']['v'], B['ear']['f'], RSKIN, e); strands('ear_fur', B['ear'], e, .0024 * thick)
-        ears.append((e, s))
+        ears.append((e, s, mesh('ear', B['ear']['v'], B['ear']['f'], RSKIN, e), strands('ear_fur', B['ear'], e, .0024 * thick)))
 
     brows = []
     for s in (-1, 1):
@@ -212,9 +228,13 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
     dry = np.zeros(len(root_) * K * 4, 'f'); head_fur.data.attributes['col'].data.foreach_get('color', dry); dry = dry.reshape(-1, K, 4)
 
     def apply(p):
-        root.location, root.rotation_euler, root.scale = p['at'], (p.get('lean', 0), 0, p['turn']), (p['size'],) * 3
+        root.location, root.rotation_euler, root.scale = p['at'], (p.get('lean', 0), p.get('tip', 0), p['turn']), (p['size'],) * 3
         head.location, head.scale = PIV, (1.24,) * 3
         head.rotation_euler = (-p['pitch'], p['roll'], p['yaw'])
+        nose.delta_location.z = .0035 * p.get('sniff', 0)
+        if not full:                                 # ribs widen with each breath
+            for o in trunk:
+                k_ = .011 * p.get('chest', 0); o.scale = (1 + k_, 1 + k_, 1)
         jaw.location, jaw.rotation_euler = Vector(H.HINGE), (gape(p['jaw']), 0, 0)
         for g in eyes:
             g.rotation_euler = (-p['look_z'], 0, p['look_x'])
@@ -245,7 +265,8 @@ def make(name, look, quality=1., seed=21, thick=1., full=False, back=False, arms
             move_strands(o, ((r1 + n * .005)[:, None] + off) * [s, 1, 1])
         for l in lids:
             l.set(.98, p['open'] * .56, p['frown'])
-        for (e, s), (back, out) in zip(ears, p['ears']):
+        for (e, s, skin_, hair_), (back, out), (b_, o_) in zip(ears, p['ears'], p.get('whip', ((0, 0), (0, 0)))):
+            limp(skin_, hair_, B['ear'], math.pi + s * .30, b_, s * o_)
             lean = Euler((-back, s * out, 0)).to_matrix().to_4x4()
             e.matrix_basis = Matrix.Translation((s * .075, .050, .185)) @ lean @ Matrix.Rotation(math.pi + s * .30, 4, 'Z') @ Matrix.Scale(.80, 4)
         if arms:

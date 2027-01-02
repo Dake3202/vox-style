@@ -29,18 +29,20 @@ def full_body(root, quality, look='wolf', profile=False):
     wag = lambda P: smooth(P[:, 1], 2.6, 5.0)
     parts = [(P, blade(r), wag(r), np.sign(r[:, 0]) * smooth(np.abs(r[:, 0]), .02, .20)) for P, r in ((T['v'], T['v']), (T['P'], T['P'][:, 0]))]
 
-    def living(P, bl, wg, sd, w, k):
+    def living(P, bl, wg, sd, w, k, tail=0.):
         """The shoulder over the loaded paw rises, the hips and the tail swing gently from side to side."""
         q = 2 * np.pi * w
         up = .055 * k * bl * sd * np.sin(q - .4); lat = .05 * k * wg * np.sin(q + .5) + .10 * k * wg ** 3 * np.sin(q - .6)
         ax = (slice(None),) + (None,) * (P.ndim - 2)
         Q = np.array(P, float); Q[..., 2] += up[ax]; Q[..., 0] += lat[ax]
+        Q[..., 2] += (tail * (wg ** 3) * np.sin(q - 1.9))[ax]                       # the tail whips up and down behind the bounds
         return Q
 
     def apply(p):
         w = p['walk']; k = (1 - p.get('still', 0.)) * (1 - p.get('hold', 0.)) * (.4 if p.get('gait') == 'gallop' else 1.)
+        tail = (.42 if p.get('gait') == 'gallop' else .05) * (1 - p.get('still', 0.)) * (1 - p.get('hold', 0.))
         torso.scale = (1 + .010 * p['breath'], 1, 1)
-        body = [(skin, living(*parts[0], w, k), False), (fur, living(wind(T['P'], p['wind'], .8), *parts[1][1:], w, k), True)]
+        body = [(skin, living(*parts[0], w, k, tail), False), (fur, living(wind(T['P'], p['wind'], .8), *parts[1][1:], w, k, tail), True)]
         pitch = stride(p, root, move, legs, body)
         h = p.get('hold', 0.)                                   # blend towards posed legs: p['legs'][kind] = ((hip, knee) left, right)
         if h:
@@ -152,7 +154,7 @@ def make(quality=1., full=False, look='wolf', profile=False):
         if full:
             root.location, root.rotation_euler, root.scale = p['at'], (p.get('tilt', 0.), p.get('bank', 0.), p['turn']), (p['size'],) * 3
         else:
-            root.location = (0, p['y'], p['z'])
+            root.location, root.rotation_euler = (0, p['y'], p['z']), (p.get('bow', 0.), p.get('tip', 0.), p.get('twist', 0.))
         head.location = PIV + Vector(p.get('head_at', (0, 0, 0)))
         head.rotation_euler = (-p['pitch'], p['roll'], p['yaw'])
         jaw.location = Vector(wolf.HINGE)

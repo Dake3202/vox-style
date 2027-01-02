@@ -7,6 +7,7 @@ import importlib
 import pathlib
 import sys
 from concurrent.futures import ProcessPoolExecutor
+import cv2
 import numpy as np
 from PIL import Image
 from scipy.ndimage import affine_transform, gaussian_filter
@@ -62,6 +63,39 @@ def puffs(t, p):
     return out
 
 
+def read(src):
+    im = Image.open(src).convert('RGBA')
+    ch = np.asarray(im if im.size == (w, h) else im.resize((w, h), Image.LANCZOS), 'f') / 255
+    return np.concatenate([to_lin(ch[..., :3]) * ch[..., 3:], ch[..., 3:]], -1).astype('f')
+
+
+def shutter(pre, n, src, turn=.40):
+    """Smear the premultiplied layer along its own motion, as a camera shutter open for `turn` of a frame would."""
+    eye = lambda q: (np.clip(to_srgb(q[..., :3].mean(-1) + .18 * (1 - q[..., 3])) * 1.8, 0, 1) * 255).astype('u1')
+    med = np.stack([cv2.medianBlur(pre[..., k], 5) for k in range(3)], -1)      # single bright specks would be drawn out into dashes
+    pre = np.concatenate([np.where((pre[..., :3].max(-1) > 2.2 * med.max(-1) + .012)[..., None] & (pre[..., 3:] > .98), med, pre[..., :3]), pre[..., 3:]], -1).astype('f')
+    flow, near = 0, [p for p in (src.with_name(f'{n - 1:04}.png'), src.with_name(f'{n + 1:04}.png')) if p.exists()]
+    for p, s in zip(near, [-1, 1] if len(near) == 2 else [1 if n == 0 else -1]):
+        d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+        d.setFinestScale(1)
+        flow = flow + s * d.calc(eye(pre), eye(read(p)), None) / len(near)
+    if not near:
+        return pre
+    flow = cv2.medianBlur(flow.astype('f'), 5); size = np.hypot(flow[..., 0], flow[..., 1])
+    if np.percentile(size, 99.5) < 2.5:
+        return pre
+    # a moving edge also smears over what lies just outside it: spread the fast motion outwards
+    wide = cv2.dilate(size, np.ones((13, 13), 'u1')); k = np.maximum(size, 1e-3) ** 3
+    mean = np.stack([cv2.GaussianBlur(flow[..., i] * k, (0, 0), 6) / np.maximum(cv2.GaussianBlur(k, (0, 0), 6), 1e-9) for i in (0, 1)], -1)
+    m = np.clip((wide - size) / np.maximum(wide, 1e-3), 0, 1)[..., None] * (wide > 2)[..., None]
+    flow = cv2.GaussianBlur((flow * (1 - m) + mean * m).astype('f'), (0, 0), 2)
+    size = np.hypot(flow[..., 0], flow[..., 1]); flow *= np.minimum(1, 48 / np.maximum(size, 1e-3))[..., None]
+    yy, xx = np.mgrid[0:h, 0:w].astype('f'); out = 0; N = 11
+    for s in (np.linspace(-.5, .5, N) * turn).tolist():
+        out = out + cv2.remap(pre, xx + s * flow[..., 0], yy + s * flow[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) / N
+    return out
+
+
 def frame(job):
     global BG
     n, src, dst = job
@@ -83,11 +117,8 @@ def frame(job):
     img = over(img, view(BG['near'], 1 + .09 * c, dx, 0))
     f2 = (np.clip((fog[1] - .35) * 1.9, 0, 1) * np.clip(grad * 1.6 - .6, 0, 1))[..., None]
     img = img * (1 - f2 * .55) + teal * 1.2 * f2 * .55
-    ch = np.asarray(Image.open(src).convert('RGBA'), 'f') / 255
-    if ch.shape[:2] != (h, w):
-        ch = np.asarray(Image.open(src).convert('RGBA').resize((w, h), Image.LANCZOS), 'f') / 255
-    al = ch[..., 3:]
-    pre = np.concatenate([to_lin(ch[..., :3]) * al, al], -1)          # soften sampling speckle on fur edges
+    cv2.setNumThreads(1)
+    pre = shutter(read(src), n, src); al = pre[..., 3:]               # below: soften sampling speckle on fur edges
     soft = np.stack([gaussian_filter(pre[..., k], .75) for k in range(4)], -1)
     m = np.clip(4 * al * (1 - al) * 1.5, 0, 1)
     m = np.clip(gaussian_filter(m[..., 0], 1.2)[..., None] * 1.6, 0, 1)
@@ -102,6 +133,9 @@ def frame(job):
         b = (puffs(t, p) * (.45 + 1.1 * fog[2]))[..., None]
         b = np.clip(b * .80, 0, .5)
         img = img * (1 - b) + pale * .85 * b
+    if hasattr(shot, 'dust'):
+        d = shot.dust(t, w, h)[..., None]
+        img = img * (1 - d) + night.lin(getattr(shot, 'DUST', '#8A7452')) * d
     if hasattr(shot, 'shade'):
         img = img * shot.shade(t, w, h)[..., None]
     f3 = (np.clip((fog[2] - .38) * 1.8, 0, 1) * np.clip(grad * 2.0 - 1.15, 0, 1))[..., None]

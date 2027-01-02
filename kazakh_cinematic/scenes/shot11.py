@@ -7,7 +7,7 @@ from .shot03 import GROUND
 DUR = 3.0
 BACKDROP = dict(seed=41, moon=(.70, .19), moon_r=.13)
 MOUTH = [0] * 999
-SPEED, HARE, WOLF = 5.2, 2.10, 3.15                # units a second; units a bound
+SPEED, HARE, WOLF = 6.6, 2.75, 4.0                # units a second; units a bound
 SNAPS = (.95, 2.05)
 
 
@@ -28,8 +28,27 @@ def pose(t):
     return dict(hare=hare, wolf=wolf, x=x, t=t, cam=0.)
 
 
+def dust(t, w, h):
+    """Earth and dry grass thrown up where the paws strike; the clouds stay behind as the camera runs on."""
+    yy, xx = np.mgrid[0:h, 0:w].astype('f'); out = np.zeros((h, w), 'f'); rng = np.random.default_rng(6)
+    px = .0885 * w                                                # pixels per unit at the animals' distance
+    for who, cycle, back, r0, k0 in (('wolf', WOLF, (.3, 2.3), .050, .34), ('hare', HARE, (.3, .9), .026, .26)):
+        for n in range(-2, int(t * SPEED / cycle) + 2):
+            for side, land in enumerate((.50, 1.0)):
+                u = rng.uniform(-1, 1, 6)
+                t0 = (n + land + .10) * cycle / SPEED; a = t - t0
+                if not 0 < a < .9:
+                    continue
+                p = pose(max(t0, 0))[who]; x = p['at'][0] - back[side] + .15 * u[0]
+                cx = w / 2 + (x - (SPEED * t - 2.55)) * px; cy = h * (.715 if who == 'wolf' else .755) - h * (.05 * a - .03 * a * a) * (1 + .3 * u[1])
+                for j in range(3):
+                    r = h * (r0 * (.5 + 1.9 * a ** .6)) * (1 + .25 * u[2 + j]); ox = (j - 1) * r * .8
+                    out += k0 * np.exp(-(((xx - cx - ox) / (r * 1.35)) ** 2 + ((yy - cy + r * .25 * u[3 + j % 3]) / (r * .70)) ** 2)) * min(a * 14, 1) * (1 - a / .9) ** 1.6 * (.8 + .3 * u[j])
+    return np.clip(out, 0, .55)
+
+
 def pan(t):
-    return 110 * t / DUR
+    return 140 * t / DUR
 
 
 def stage(quality):
@@ -37,9 +56,9 @@ def stage(quality):
     from rigs import hare_rig, kit, wolf_rig
     wolf = wolf_rig.make(quality * .9, full=True, profile=True)
     hare = hare_rig.make('hero', 'young', quality * .6, 21, 1.35, full=True)
-    ground.make(GROUND, -9, 24, [(-7.6, -1.6, 29000, .38, .010), (-1.6, 1.6, 20000, .22, .009), (1.6, 6.5, 24000, .40, .012)])
+    ground.make(GROUND, -9, 28.5, [(-7.6, -1.6, 33000, .38, .010), (-1.6, 1.6, 23000, .22, .009), (1.6, 6.5, 27000, .40, .012)])
     rng = np.random.default_rng(8)
-    for i, x in enumerate(np.arange(-7, 23, 2.6)):
+    for i, x in enumerate(np.arange(-7, 28, 2.6)):
         y = 2.9 + 2.6 * (i % 2) + rng.uniform(-.3, .3)
         log.trunk((x + rng.uniform(-.5, .5), y, GROUND - .1), (x + rng.uniform(-.7, .7), y, 4.6), rng.uniform(.26, .42), seed=40 + i, name=f'tree{i}')
     kit.lamp('teal_world', 'SUN', .55, (.45, .72, .80), (-4, -8, 5), (0, 0, 0))

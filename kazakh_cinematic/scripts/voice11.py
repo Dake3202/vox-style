@@ -4,7 +4,8 @@ import sys
 import numpy as np
 from sound import SR, band, growl, hit, master, put, rng
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from scenes.shot11 import DUR, HARE, SNAPS, WOLF  # noqa: E402
+from rigs.gait import GAITS  # noqa: E402
+from scenes.shot11 import DUR, SNAPS, pose  # noqa: E402
 
 N = int(SR * DUR); t = np.arange(N) / SR
 wind = band(rng.normal(0, 1, N), 250, 1800) * (.7 + .3 * np.sin(t * 5)); wind /= np.abs(wind).max()
@@ -19,12 +20,17 @@ def step(at, f, g, crunch):
         c = band(rng.normal(0, 1, len(q)), 900, 5500) * np.exp(-q * 22); put(fx, c / np.abs(c).max(), at, crunch)
 
 
-for k in range(int(HARE * DUR) + 1):
-    for o in (0, .05, .42, .46):
-        step((k + o) / HARE, 95, .16, .06)
-for k in range(int(WOLF * DUR) + 1):
-    for o in (.02, .11, .50, .59):
-        step((k + o) / WOLF, 50, .46, .09)
+def strikes(who, gait):
+    """Moments when a paw of this animal touches down in the animation."""
+    q = np.arange(0, DUR, .002); w = np.array([pose(x)[who]['walk'] for x in q]); G = GAITS[gait]
+    for land in (*G['front']['land'], *G['hind']['land']):
+        yield from q[1:][np.diff(np.floor(w - land)) > 0]
+
+
+for at in strikes('hare', 'run'):
+    step(at, 95, .16, .06)
+for at in strikes('wolf', 'gallop'):
+    step(at, 50, .46, .09)
 for s in SNAPS:                                          # teeth clash
     q = np.arange(int(.05 * SR)) / SR; c = band(rng.normal(0, 1, len(q)), 1200, 7000) * np.exp(-q * 120); put(fx, c / np.abs(c).max(), s, .55)
     put(fx, growl(.7), s - .35, .55)

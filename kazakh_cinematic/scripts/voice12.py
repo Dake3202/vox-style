@@ -33,4 +33,4 @@ for at, g in ((2.35, .3), (2.52, .24), (2.9, .22), (3.25, .15), (3.5, .10)): kno
 for p in (GRAB, GRAB + .07): knock(p, 58, .7, 20)
 q = np.arange(int(.45 * SR)) / SR; s = band(rng.normal(0, 1, len(q)), 1800, 6500) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 38 * q))) * np.exp(-q * 6); put(fx, s / np.abs(s).max(), GRAB + .04, .28)
 put(fx, growl(.9), GRAB + .05, .7); put(fx, exhale(.4), 3.55, .09)
-master(wind * .12 + drone * .22 + fx * .8, fx * .16, 'shot12', -15, .01, .04)
+master(wind * .12 + drone * .22 + fx * .8, fx * .04, 'shot12', -15, .01, .04)

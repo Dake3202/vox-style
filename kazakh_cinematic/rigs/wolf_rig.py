@@ -114,7 +114,7 @@ def make(quality=1., full=False, look='wolf', profile=False):
     G = .74 if full else 1                         # gums and tongue follow the shorter muzzle
     H(ball('palate', nose((0, -.66, -.24)), .1, GUM, head, (.85, 4.4 * G, .28))) if not vixen else H(ball('palate', (0, -.74, fox.lips(-.8) + .012), .1, GUM, head, (.62, 3.3, .20)))
     J(ball('gum', nose((0, -.62, -.322)), .1, GUM, jaw, (.85, 4.1 * G, .32))) if not vixen else J(ball('gum', (0, -.72, fox.lips(-.8) - .018), .1, GUM, jaw, (.50, 3.1, .20)))
-    J(ball('tongue', nose((0, -.60, -.290)), .1, TONGUE, jaw, (.62, 3.5 * G, .30))) if not vixen else J(ball('tongue', (0, -.70, fox.lips(-.8) - .010), .1, TONGUE, jaw, (.38, 2.9, .19)))
+    tongue = J(ball('tongue', nose((0, -.60, -.290)), .1, TONGUE, jaw, (.62, 3.5 * G, .30))) if not vixen else J(ball('tongue', (0, -.70, fox.lips(-.8) - .010), .1, TONGUE, jaw, (.38, 2.9, .19)))
     eyes, lids = [], []
     for s in (-1, 1):
         c = fox.EYE * [s, 1, 1] if vixen else shape(wolf.EYE * [s, 1, 1])
@@ -159,6 +159,9 @@ def make(quality=1., full=False, look='wolf', profile=False):
         head.rotation_euler = (-p['pitch'], p['roll'], p['yaw'])
         jaw.location = Vector(wolf.HINGE)
         jaw.rotation_euler = (gape(max(p['jaw'] + .075, 0), .17) if vixen else p['jaw'], 0, 0)       # the fox's mouth is modelled shut
+        r, g = p.get('lips', (0., 0.))                           # rounded lips narrow the mouth and draw it in; the tongue tip lifts to the teeth
+        jaw.scale = (1 - .13 * r, 1 - .05 * r, 1.)
+        tongue.delta_rotation_euler.x, tongue.delta_location.z = -.16 * g, .030 * g
         neck.scale = (1 + .012 * p['breath'],) * 3
         for k, (e, s) in ears.items():
             tw, back = p[k]

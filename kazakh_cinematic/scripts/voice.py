@@ -1,13 +1,14 @@
 """Voice post-processing, mouth track and final sound mix for shot 01 (numpy + ffmpeg only)."""
 import numpy as np
-from sound import A, FPS, SR, band, env, exhale, growl, heartbeat, hit, load, master, mouth_track, put, rng, wolf_voice  # noqa: F401
+from lips import lips
+from sound import A, FPS, SR, band, env, exhale, growl, heartbeat, hit, load, master, put, rng, wolf_voice  # noqa: F401
 
 DUR, AT = 8.0, 1.85
 N = int(SR * DUR)
 
 v = wolf_voice('wolf_voice.mp3', 0, 3.95)      # first line, approved take
 line = np.zeros(N); put(line, v, AT)
-m = mouth_track(line, 'shot01')
+m = lips('shot01', [('moon', AT)], DUR)
 
 t = np.arange(N) / SR
 noise = lambda: rng.normal(0, 1, N)
@@ -34,6 +35,6 @@ duck = 1 - .45 * np.clip(np.convolve(np.abs(voice), np.ones(4800) / 4800, 'same'
 
 
 dry = voice * .95 + bed * duck + fx * .8
-wet = fx * .10 + strings * .03       # no reverb on the voice
+wet = strings * .03       # no reverb on the voice
 master(dry, wet, 'shot01')
 print('mouth', ' '.join(f'{x:.1f}' for x in m[::4]))

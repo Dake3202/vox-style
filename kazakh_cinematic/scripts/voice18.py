@@ -18,4 +18,4 @@ for at in (.55, 1.72):                                           # twigs
     q = np.arange(int(.05 * SR)) / SR; c = band(rng.normal(0, 1, len(q)), 900, 6000) * np.exp(-q * 120); put(fx, c / np.abs(c).max(), at, .28)
 g = band(rng.normal(0, 1, N), 80, 420) * np.maximum(np.sin(2 * np.pi * 27 * t), 0) ** 4 * np.interp(t, [0, 1.6, 2.8, 3], [0, 0, 1, .8]); fx += g / np.abs(g).max() * .30
 heartbeat(fx, (.3, 1.2, 1.95, 2.55), .8)
-master(wind * .12 + drone * .26 + fx + far, far * .8 + fx * .1, 'shot18', -18, .03, .03)
+master(wind * .12 + drone * .26 + fx + far, far * .2 + fx * .1, 'shot18', -18, .03, .03)

@@ -11,5 +11,5 @@ wind = band(rng.normal(0, 1, N), 120, 520) * (.55 + .3 * np.sin(t * .9 + 1)); wi
 drone = sum(a * np.sin(2 * np.pi * f * t + p) for f, a, p in [(36.7, 1, 0), (55, .7, 1), (73.4, .5, 2)]) / 2.2
 fx = np.zeros(N); put(fx, exhale(.45), .30, .06); heartbeat(fx, (.2, .95, 1.7, 2.45), .9)
 duck = 1 - .5 * np.clip(np.convolve(np.abs(voice), np.ones(4800) / 4800, 'same') * 5, 0, 1)
-master(voice * .95 + (wind * .15 + drone * .18) * duck + fx * .8, voice * .06, 'shot10', -16, .02, .05)
+master(voice * .95 + (wind * .15 + drone * .18) * duck + fx * .8, voice * 0, 'shot10', -16, .02, .05)
 print('mouth', ' '.join(f'{x:.1f}' for x in m[::3]))

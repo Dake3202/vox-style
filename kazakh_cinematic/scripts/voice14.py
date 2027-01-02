@@ -12,4 +12,4 @@ ph = 2 * np.pi * np.cumsum(f) / SR
 howl = sum(np.sin(k * ph) / k ** 1.3 for k in range(1, 7)) + .5 * band(rng.normal(0, 1, len(q)), 300, 1500)
 howl = howl / np.abs(howl).max() * env(q, 0, .08, .35, 1.5) ** 1.4
 fx = np.zeros(N); put(fx, howl, .02, .42); put(fx, growl(.7), 0, .5); heartbeat(fx, (.35, 1.45), .8)
-master(wind * .18 + drone * .20 + fx * .7, fx * .34, 'shot14', -17, .02, .05)
+master(wind * .18 + drone * .20 + fx * .7, fx * .03, 'shot14', -17, .02, .05)

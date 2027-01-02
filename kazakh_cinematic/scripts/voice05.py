@@ -17,5 +17,5 @@ for at, g in ((.42, .7), (.76, .9), (1.10, 1.)):
 put(fx, exhale(.35), .12, .06); put(fx, hit(), 2.45, .5); put(fx, growl(1.05), 2.5, .60)
 heartbeat(fx, (.15, .8, 2.3, 2.75, 3.15), .9)
 duck = 1 - .45 * np.clip(np.convolve(np.abs(voice), np.ones(4800) / 4800, 'same') * 5, 0, 1)
-master(voice * .9 + (wind * .13 + drone * .22) * duck + fx * .8, fx * .10 + voice * .05, 'shot05', -16, .02, .05)
+master(voice * .9 + (wind * .13 + drone * .22) * duck + fx * .8, fx * .10, 'shot05', -16, .02, .05)
 print('mouth', ' '.join(f'{x:.1f}' for x in m[::2]))

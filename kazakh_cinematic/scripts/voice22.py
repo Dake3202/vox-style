@@ -13,4 +13,4 @@ for k in range(20):                                              # 1.25 strides 
     c = band(rng.normal(0, 1, len(q)), 1100, 5400) * np.exp(-q * 18) * np.minimum(q * 70, 1); put(fx, c / np.abs(c).max(), .05 + k * .2, .055 + .02 * (k % 2)); put(fx, np.sin(2 * np.pi * 78 * q) * np.exp(-q * 24), .05 + k * .2, .09)
 heartbeat(fx, (.3, 1.05, 1.8, 2.55, 3.3), .8)
 duck = 1 - .4 * np.clip(np.convolve(np.abs(voice), np.ones(4800) / 4800, 'same') * 5, 0, 1)
-master(voice * .95 + (wind * .13 + drone * .20) * duck + fx * .8, voice * .07 + fx * .05, 'shot22', -16, .03, .05)
+master(voice * .95 + (wind * .13 + drone * .20) * duck + fx * .8, fx * .05, 'shot22', -16, .03, .05)

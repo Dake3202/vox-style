@@ -30,7 +30,8 @@ def env(t, a, b, c, d): return np.interp(t, [a, b, c, d], [0, 1, 1, 0])
 def wolf_voice(name, start, end):
     """The wolf's sound in every scene: designed voice 1.5 semitones down, warm low end, dry and close."""
     k = .917
-    v = load(str(A / name), f'atrim=start={start}:end={end},asetpts=PTS-STARTPTS,afade=t=out:st={end - start - .1:.3f}:d=0.1,aresample=44100,asetrate={round(44100 * k)},aresample={SR},atempo={1 / k:.5f}')
+    v = load(str(A / name), f'atrim=start={start}:end={end},asetpts=PTS-STARTPTS,afade=t=out:st={end - start - .1:.3f}:d=0.1,aresample=44100,aresample={SR},rubberband=pitch={k}:pitchq=quality:transients=smooth:window=standard')
+    e = np.sqrt(np.convolve(v ** 2, np.ones(960) / 960, 'same')); v = v * np.clip((e / (e.max() * .035)) ** 1.2, 0, 1)   # no room left between words
     low = band(v, 70, 260)
     v = v / np.abs(v).max() + low / np.abs(low).max() * .30
     return np.tanh(v * 1.2) / np.tanh(1.2)

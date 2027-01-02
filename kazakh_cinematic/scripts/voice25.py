@@ -14,5 +14,5 @@ for at, g in ((.02, .8), (.62, 1.)):
     c = band(rng.normal(0, 1, len(q)), 1100, 5800) * np.exp(-q * 13) * np.minimum(q * 80, 1); put(fx, c / np.abs(c).max(), at, .16 * g); put(fx, np.sin(2 * np.pi * 82 * q) * np.exp(-q * 22), at, .24 * g)
 for k in range(5): put(fx, exhale(.22), 2.2 + .28 * k, .08 - .01 * k)
 heartbeat(fx, (.3, 2.15, 2.6, 3.05), 1.)
-master(voice * .95 + wind * .12 + drone * .20 + fx * .85, voice * .12 + fx * .08, 'shot25', -16, .02, .05)
+master(voice * .95 + wind * .12 + drone * .20 + fx * .85, fx * .08, 'shot25', -16, .02, .05)
 print('mouth', ' '.join(f'{x:.1f}' for x in m[::3]))

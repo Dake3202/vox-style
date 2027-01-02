@@ -13,5 +13,5 @@ vib = 2 * np.pi * 146.8 * t + 1.6 * np.sin(2 * np.pi * 4.8 * t); hi = 2 * np.pi 
 cello = band(sum((np.sin(j * vib) + .7 * np.sin(j * hi)) / j ** 1.5 for j in range(1, 7)), 90, 1500) * np.interp(t, [0, .6, 3, 4], [.5, .6, 1, .8]); cello /= np.abs(cello).max()
 fx = np.zeros(N); put(fx, exhale(.5), .12, .08); put(fx, exhale(.8), 3.15, .10)
 duck = 1 - .5 * np.clip(np.convolve(np.abs(voice), np.ones(4800) / 4800, 'same') * 5, 0, 1)
-master(voice * .95 + (wind * .12 + drone * .15 + cello * .13) * duck + fx * .8, voice * .04 + cello * .03, 'shot07', -17, .02, .05)
+master(voice * .95 + (wind * .12 + drone * .15 + cello * .13) * duck + fx * .8, cello * .03, 'shot07', -17, .02, .05)
 print('mouth', ' '.join(f'{x:.1f}' for x in m[::3]))

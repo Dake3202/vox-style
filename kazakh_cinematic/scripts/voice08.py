@@ -16,5 +16,5 @@ for f, st in ((146.8, 0), (174.6, 0), (220, 1.2), (293.7, 2.2)):
 s = band(s, 90, 2200); s /= np.abs(s).max()
 fx = np.zeros(N); put(fx, exhale(.35), .20, .07); put(fx, exhale(.45), .75, .09); heartbeat(fx, (.4, 1.3, 2.2, 3.1), .8)
 duck = 1 - .5 * np.clip(np.convolve(np.abs(voice), np.ones(4800) / 4800, 'same') * 5, 0, 1)
-master(voice * .95 + (wind * .09 + drone * .15 + s * .20) * duck + fx * .8, voice * .04 + s * .04, 'shot08', -16, .02, .05)
+master(voice * .95 + (wind * .09 + drone * .15 + s * .20) * duck + fx * .8, s * .04, 'shot08', -16, .02, .05)
 print('mouth', ' '.join(f'{x:.1f}' for x in m[::3]))

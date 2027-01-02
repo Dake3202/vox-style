@@ -9,6 +9,8 @@ BREATH_SIDE = 1.6
 BACKDROP = dict(seed=29, moon=(.53, .40), moon_r=.40)
 _env = pathlib.Path(__file__).parents[1] / 'audio' / 'shot04_mouth.json'
 MOUTH = json.loads(_env.read_text()) if _env.exists() else [0] * 999
+_lips = _env.with_name(_env.name.replace('_mouth', '_lips'))
+LIPS = json.loads(_lips.read_text()) if _lips.exists() else [(0, 0)] * 999
 
 
 def pose(t):
@@ -16,9 +18,9 @@ def pose(t):
     br = np.sin(2 * np.pi * t / 3.0)
     look, snarl = ease(t, .10, .70), ease(t, 1.55, 2.1)
     return dict(
-        yaw=.30 - .12 * look, pitch=-.12 - .05 * look + .015 * br + .035 * m, roll=.02 + .08 * look,
+        yaw=.30 - .12 * look, pitch=-.12 - .05 * look + .015 * br + .015 * m, roll=.02 + .08 * look,
         y=.10 * (1 - look), z=.012 * br, breath=br,
-        jaw=-.045 + .25 * m + .05 * snarl, lid=np.clip(.30 - .14 * look + .12 * snarl + blink(t, .22), 0, 1),
+        jaw=-.045 + .36 * m + .05 * snarl, lips=LIPS[min(int(round(t * FPS)), len(LIPS) - 1)], lid=np.clip(.30 - .14 * look + .12 * snarl + blink(t, .22), 0, 1),
         gaze_x=.30 - .42 * look, gaze_z=-.26,
         ear_l=(.25 * blink(t, .55, .22), .10 * snarl), ear_r=(-.25 * blink(t, 1.75, .22), .10 * snarl), cam=ease(t, -.6, 2.6), wind=t)
 

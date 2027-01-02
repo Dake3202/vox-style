@@ -10,6 +10,8 @@ BACKDROP = dict(seed=41, moon=(.47, .17), moon_r=.125)
 GROUND = -2.45
 _env = pathlib.Path(__file__).parents[1] / 'audio' / 'shot03_mouth.json'
 MOUTH = json.loads(_env.read_text()) if _env.exists() else [0] * 999
+_lips = _env.with_name(_env.name.replace('_mouth', '_lips'))
+LIPS = json.loads(_lips.read_text()) if _lips.exists() else [(0, 0)] * 999
 _r = np.random.default_rng(12)
 ROW = [dict(x=-4.15 + .74 * i + _r.uniform(-.07, .07), y=-1.95 + _r.uniform(-.12, .12), size=s, look=k, turn=_r.uniform(-.35, .25), ph=_r.uniform(0, 6))
        for i, (s, k) in enumerate([(.74, 'elder'), (.55, 'young'), (.52, 'young'), (.68, 'young'), (.75, 'elder'), (.71, 'young'), (.77, 'elder'), (.69, 'young'), (.74, 'young'), (.76, 'elder'), (.70, 'young'), (.73, 'elder')])]
@@ -26,8 +28,8 @@ def pose(t):
     br, turn = np.sin(2 * np.pi * t / 2.6), ease(t, 1.35, 2.5)
     step = (x - walk_x(9.)) / 1.95 + 4.63                                # halts with the paws on the ground
     wolf = dict(at=(x, .75, 0), turn=math.pi / 2, size=1., gait='walk', walk=step, cycle=1.95, settle=ease(t, 3.1, 3.7), breath=br,
-                head_at=(0, .05, -.22 - .06 * turn + .03 * np.cos(4 * np.pi * step)), yaw=-.16 - .94 * turn, pitch=-.10 - .06 * turn + .02 * br + .03 * m, roll=.05 * turn,
-                jaw=-.045 + .38 * m, lid=np.clip(.16 + max(blink(t, 1.45), 0), 0, 1), gaze_x=-.10 - .30 * (1 - turn), gaze_z=-.30,
+                head_at=(0, .05, -.22 - .06 * turn + .03 * np.cos(4 * np.pi * step)), yaw=-.16 - .94 * turn, pitch=-.10 - .06 * turn + .02 * br + .012 * m, roll=.05 * turn,
+                jaw=-.045 + .36 * m, lips=LIPS[min(int(round(t * FPS)), len(LIPS) - 1)], lid=np.clip(.16 + max(blink(t, 1.45), 0), 0, 1), gaze_x=-.10 - .30 * (1 - turn), gaze_z=-.30,
                 ear_l=(.2 * blink(t, .8, .25), .10), ear_r=(-.2 * blink(t, 2.0, .25), .10), wind=t)
     row = []
     for i, h in enumerate(ROW):

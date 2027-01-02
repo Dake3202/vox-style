@@ -15,4 +15,4 @@ for at in rng.uniform(0, 2.9, 14):                               # embers
 for at in (.1, 1.3, 2.35):                                       # breath of the sleepers
     q = np.arange(int(.6 * SR)) / SR; b = band(rng.normal(0, 1, len(q)), 300, 1200); put(fx, b / np.abs(b).max() * env(q, 0, .25, .3, .6), at, .05)
 pad = sum(np.sin(2 * np.pi * f * t + i) / (1 + i * .4) for i, f in enumerate((110, 164.8, 196, 246.9))) / 4
-master(voice * .95 + air * .07 + pad * .16 + fx, voice * .07 + pad * .05, 'shot17', -17, .06, .06)
+master(voice * .95 + air * .07 + pad * .16 + fx, pad * .05, 'shot17', -17, .06, .06)

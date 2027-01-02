@@ -10,6 +10,8 @@ DUR = 5.0
 BACKDROP = dict(seed=63, moon=(.24, .20), moon_r=.17)
 _env = pathlib.Path(__file__).parents[1] / 'audio' / 'shot13_mouth.json'
 MOUTH = json.loads(_env.read_text()) if _env.exists() else [0] * 999
+_lips = _env.with_name(_env.name.replace('_mouth', '_lips'))
+LIPS = json.loads(_lips.read_text()) if _lips.exists() else [(0, 0)] * 999
 EDGE = 0.
 FOG = (.020, .078, .090)
 SLIPS = (1.62, 4.55)
@@ -23,7 +25,7 @@ def pose(t):
     kick = math.sin(2 * math.pi * t * 1.1)
     legs = dict(front=((-1.42 - .20 * slip, .80 - .2 * slip), (-1.30 + .06 * math.sin(t * 2), .72)), hind=((-.30 + .22 * kick, .60 - .3 * kick), (.10 - .22 * kick, .45 + .3 * kick)))
     wolf = dict(at=(EDGE - .20, .05, GROUND + 1.22 + .03 * br - slip), turn=math.pi / 2 - .42, tilt=-.95, size=1., walk=0, still=1., breath=br, hold=1., legs=legs, paws=(1.05, .2),
-                head_at=(0, -.06, .02 * br), yaw=-.10 + .03 * math.sin(t * .9), pitch=-.56 + .10 * m + .10 * ease(t, 2.0, 3.0), roll=.05 + shake, jaw=.09 + .25 * m,
+                head_at=(0, -.06, .02 * br), yaw=-.10 + .03 * math.sin(t * .9), pitch=-.56 + .03 * m + .10 * ease(t, 2.0, 3.0), roll=.05 + shake, jaw=-.03 + .36 * m, lips=LIPS[min(int(round(t * FPS)), len(LIPS) - 1)],
                 lid=.16 + .7 * blink(t, 1.9), gaze_x=.10, gaze_z=.16, ear_l=(.05, .45), ear_r=(.05, .5), wind=t * 1.3)
     hare = dict(at=(EDGE + 2.55, .55, GROUND + 1.42 * .95 - .03 + .004 * br), turn=-math.pi / 2 + .62, size=.95, lean=.10, yaw=0, pitch=-.12 + .10 * ease(t, 3.0, 4.0), roll=-.03, jaw=.0, look_x=-.10, look_z=-.18,
                 open=.66 + .22 * ease(t, 2.6, 3.6) - .8 * max(blink(t, 1.1), blink(t, 3.4)), frown=.40 - .42 * ease(t, 2.6, 3.6), ears=[(.25 + .35 * ease(t, 2.6, 3.8), .16), (.22 + .45 * ease(t, 2.8, 4.0), .18)], wind=t)

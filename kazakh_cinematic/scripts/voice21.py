@@ -15,5 +15,5 @@ drone = sum(a * np.sin(2 * np.pi * f * t + p) for f, a, p in [(36.7, 1, 0), (55,
 fx = np.zeros(N); put(fx, exhale(.45), .12, .10); put(fx, exhale(.4), 2.18, .10); put(fx, exhale(.3), 4.62, .06)
 heartbeat(fx, (.3, .95, 1.6, 2.25, 2.85, 3.45, 4.0, 4.5), 1.0)
 duck = 1 - .5 * np.clip(np.convolve(np.abs(voice), np.ones(4800) / 4800, 'same') * 5, 0, 1)
-master(voice * .95 + (wind * .10 + drone * .20) * duck + fx * .8, voice * .04, 'shot21', -16, .03, .05)
+master(voice * .95 + (wind * .10 + drone * .20) * duck + fx * .8, voice * 0, 'shot21', -16, .03, .05)
 print('mouth', ' '.join(f'{x:.1f}' for x in m[::3]))

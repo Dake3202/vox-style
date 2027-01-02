@@ -25,6 +25,7 @@ def lips(name, parts, dur, lead=.035):
     K = [(0., 0., 0., 0.)]
     for line, at in parts:
         seq = [(w[0], at - lead + float(w[1:])) for w in LINES[line].split()]
+        K += [(seq[0][1] - .09, 0., 0., 0.), (seq[-1][1] + .24, 0., 0., 0.)]        # shut until just before the line, and again after it
         for i, (c, a) in enumerate(seq):
             b = seq[i + 1][1] if i + 1 < len(seq) else a + .2
             if c == '_':

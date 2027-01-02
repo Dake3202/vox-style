@@ -21,6 +21,7 @@ class Lid:
         n, m = self.RINGS, self.SECTORS                    # a ring grid around the gaze: its first ring is the lid edge
         self.q, self.th = (x.ravel() for x in np.meshgrid(np.linspace(0, 1, n) ** 1.7, np.linspace(0, 2 * np.pi, m, endpoint=False), indexing='ij'))
         self.f, self.r, self.side, self.color = f, r, side, np.array(color)
+        self.e1, self.e2 = e1, e2
         self.s = np.cos(self.th)[:, None] * e1 + np.sin(self.th)[:, None] * e2
         faces = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]
         self.o = mesh('lid', (self.s * r), np.array(faces), LID, parent)
@@ -32,14 +33,25 @@ class Lid:
             self.hl, self.hs = g.uniform(.6, 1.1, hairs), np.cos(self.hth)[:, None] * e1 + np.sin(self.hth)[:, None] * e2
             self.hair = strands('lid_fur', dict(P=np.zeros((hairs, K, 3), 'f') + np.linspace(0, .01, K)[None, :, None].astype('f'), base=k * 1.1, tip=k * 2.1), parent, .0012 * thick)
 
+    def _droop(self, w, shut, wide):
+        """Shutting lids meet low, along a downward arc, instead of on a straight line through the middle."""
+        x, y = w @ self.e1, w @ self.e2; r = np.linalg.norm(w, axis=-1)
+        w = w - (shut * .30 * r * np.clip(1 - (x / (r * np.sin(wide))) ** 2, 0, 1) * np.exp(-(y / (.55 * r)) ** 2))[..., None] * self.e2
+        return w * (r / np.linalg.norm(w, axis=-1))[..., None]
+
     def set(self, wide, high, tilt):
+        shut = 1 - min(max(high, 0) / .22, 1)                      # narrowed eyes are left as posed; only a blink droops
         th = self.th + self.side * tilt
         lim = 1 / np.sqrt((np.cos(th) / wide) ** 2 + (np.sin(th) / max(high, .006)) ** 2)
         a = lim + (2.5 - lim) * self.q
         w = (np.cos(a)[:, None] * self.f + np.sin(a)[:, None] * self.s) * self.r
+        w = self._droop(w, shut, wide)
         self.o.data.vertices.foreach_set('co', w.astype('f').ravel())
-        near = .12 + .88 * min(max(high, 0) / .35, 1)              # a closed lid keeps only a thin lash line
+        near = max(.42, .12 + .88 * min(max(high, 0) / .35, 1))     # a closed lid keeps a narrower lash line
         k = np.clip((a - lim) / (np.where(np.sin(self.th) > 0, .30, .16) * near), 0, 1)[:, None] ** 2
+        x, y = np.sin(a) * np.cos(th) / np.sin(wide), np.sin(a) * np.sin(th)        # the lash line stays drawn from corner to corner
+        seam = np.where(np.abs(x) < 1, np.clip((np.abs(y) - .030) / .055, 0, 1), 1)[:, None]
+        k = k * (1 - shut ** 2 * (1 - seam))
         c = np.concatenate([np.array([.006, .004, .003]) * (1 - k) + self.color * k, np.ones((len(w), 1))], 1)
         self.o.data.attributes['col'].data.foreach_set('color', c.astype('f').ravel())
         self.o.data.update()
@@ -48,8 +60,9 @@ class Lid:
             m = 1 / np.sqrt((np.cos(t) / wide) ** 2 + (np.sin(t) / max(high, .006)) ** 2)
             s = np.linspace(0, 1, K)[None]
             a = (m + (2.5 - m) * self.hq)[:, None] + .20 * self.hl[:, None] * s
+            away = (shut * .10 * np.sign(np.sin(t)) * np.exp(-(np.sin(a[:, 0]) * np.sin(t) / .25) ** 2))[:, None, None] * self.e2 * self.r
             out = self.r * (1 + .055 * self.hl[:, None] * s * (1 - .35 * s))
-            move_strands(self.hair, ((np.cos(a)[..., None] * self.f + np.sin(a)[..., None] * self.hs[:, None]) * out[..., None]))
+            move_strands(self.hair, self._droop((np.cos(a)[..., None] * self.f + np.sin(a)[..., None] * self.hs[:, None]) * out[..., None] + away, shut, wide))
 
 
 def on_face(p):
